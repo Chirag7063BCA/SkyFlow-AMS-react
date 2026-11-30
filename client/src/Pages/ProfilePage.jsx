@@ -5,12 +5,31 @@ import ProfileGeneralForm from '../components/LocalComp/ProfileComp/ProfileGener
 import ProfileHeader from '../components/LocalComp/ProfileComp/ProfileHeader';
 import ProfileSidebar from '../components/LocalComp/ProfileComp/ProfileSidebar';
 import { useAuth } from '../context/useAuth';
-import { getBookings } from '../services/bookingApi';
+import { fetchBookings, getBookings } from '../services/bookingApi';
 
 export default function ProfilePage() {
   const { currentUser, isLoggedIn, openAuth, closeAuth, updateProfile, handleLogout } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('profile');
+  const [remoteState, setRemoteState] = useState(null);
+
+  useEffect(() => {
+    const email = currentUser?.email;
+    if (!email) return undefined;
+    let active = true;
+
+    fetchBookings(email).then((items) => {
+      if (active) setRemoteState({ email, items });
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.email]);
+
+  const bookings =
+    remoteState?.email === currentUser?.email
+      ? remoteState.items
+      : getBookings(currentUser?.email);
 
   useEffect(() => {
     if (isLoggedIn) return;
@@ -19,8 +38,6 @@ export default function ProfilePage() {
     });
     return () => closeAuth(false);
   }, [isLoggedIn, openAuth, closeAuth, navigate]);
-
-  const bookings = getBookings(currentUser?.email);
 
   return (
     <div className={`pf-shell ${isLoggedIn ? '' : 'locked'}`}>

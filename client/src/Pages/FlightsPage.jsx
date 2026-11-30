@@ -17,10 +17,16 @@ export default function FlightsPage() {
 
   useEffect(() => {
     let active = true;
-    getAirports().then((data) => active && setAirports(data));
-    getFlights().then((data) => active && setFlights(data));
+    const syncCatalog = () => {
+      getAirports().then((data) => active && setAirports(data));
+      getFlights().then((data) => active && setFlights(data));
+    };
+
+    syncCatalog();
+    window.addEventListener('focus', syncCatalog);
     return () => {
       active = false;
+      window.removeEventListener('focus', syncCatalog);
     };
   }, []);
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { dedupeAirports } from '../../../../services/flightApi';
 
 const formatAirport = (airport) =>
   `${airport.city}, ${airport.country || ''} (${airport.iata})`;
@@ -14,33 +15,50 @@ export default function FlightAirportField({
   onChange,
 }) {
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [isTyping, setIsTyping] = useState(false);
   const inputId = `fsb${field === 'from' ? 'From' : 'To'}`;
   const dropdownId = `${inputId}Dropdown`;
 
+  const uniqueAirports = useMemo(() => dedupeAirports(airports), [airports]);
+
   const suggestions = useMemo(() => {
-    const query = value.trim().toLowerCase();
-    return airports
+    if (!isTyping) return uniqueAirports.slice(0, 10);
+
+    const tokens = value
+      .trim()
+      .toLowerCase()
+      .replace(/[(),]/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (!tokens.length) return uniqueAirports.slice(0, 10);
+
+    return uniqueAirports
       .filter((airport) => {
-        const airportValues = [
+        const text = [
           airport.city,
           airport.name,
           airport.iata,
           airport.country,
-        ];
-        const searchText = airportValues.filter(Boolean).join(' ').toLowerCase();
-        return !query || searchText.includes(query);
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return tokens.every((token) => text.includes(token));
       })
       .slice(0, 10);
-  }, [airports, value]);
+  }, [uniqueAirports, isTyping, value]);
 
   const selectAirport = (airport) => {
     onChange(formatAirport(airport));
+    setIsTyping(false);
     setActiveIndex(-1);
     onClose();
   };
 
   const handleKeyDown = (event) => {
     if (event.key === 'Escape') {
+      setIsTyping(false);
       onClose();
       return;
     }
@@ -72,10 +90,12 @@ export default function FlightAirportField({
         value={value}
         autoComplete="off"
         onFocus={() => {
+          setIsTyping(false);
           setActiveIndex(-1);
           onOpen();
         }}
         onChange={(event) => {
+          setIsTyping(true);
           setActiveIndex(-1);
           onChange(event.target.value);
           onOpen();
@@ -100,7 +120,8 @@ export default function FlightAirportField({
                   className={`fsb-airport-option ${
                     activeIndex === index ? 'is-active' : ''
                   }`}
-                  key={airport.iata}
+                  key={`${airport.id || index}-${airport.iata}`}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => selectAirport(airport)}
                   role="option"
                   aria-selected={value === formatAirport(airport)}

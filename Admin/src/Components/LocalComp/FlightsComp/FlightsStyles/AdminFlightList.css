@@ -1,0 +1,312 @@
+.af-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.af-list__empty {
+  padding: 44px 24px;
+  border: 1px solid #e6e9ef;
+  border-radius: 16px;
+  background: #ffffff;
+  text-align: center;
+  color: #64748b;
+}
+
+.af-list__empty h3 {
+  margin: 0 0 6px;
+  color: #10243b;
+  font-size: 18px;
+}
+
+.af-list__empty p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.af-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 22px;
+  border: 1px solid #e6e9ef;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(16, 36, 59, 0.04);
+}
+
+.af-card__main {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.2fr) minmax(240px, 1.6fr) minmax(160px, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.af-card__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.af-card__number {
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #10243b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.af-card__airline {
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.af-card__aircraft,
+.af-card__trip {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.af-card__trip {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.af-card__route {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.af-card__route > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.af-card__route strong {
+  color: #10243b;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.af-card__route span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.af-card__arrow {
+  color: #94a3b8;
+  font-size: 11.5px;
+}
+
+.af-card__arrow span {
+  font-size: 16px;
+  color: #d11243;
+  font-weight: 700;
+}
+
+.af-card__schedule {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+
+.af-card__schedule span {
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.af-card__schedule small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.af-card__stopovers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+}
+
+.af-card__stop-pill {
+  padding: 4px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #10243b;
+  font-weight: 600;
+}
+
+.af-card__details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.af-card__seats,
+.af-card__fares {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #475569;
+  font-size: 12.5px;
+}
+
+.af-card__seats strong,
+.af-card__fares strong {
+  color: #10243b;
+}
+
+.af-card__fares small {
+  color: #64748b;
+  font-size: 11.5px;
+}
+
+.af-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.af-card__status {
+  min-height: 35px;
+  padding: 4px 10px;
+  border: 1px solid #d5dbe4;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.af-card__status.is-on-time,
+.af-card__status.is-boarding {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.af-card__status.is-delayed,
+.af-card__status.is-cancelled {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.af-card__status.is-limited-seats {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.af-card__btn {
+  min-height: 35px;
+  padding: 0 13px;
+  border: 1px solid #d5dbe4;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #10243b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.af-card__btn:hover {
+  background: #f1f5f9;
+}
+
+.af-card__btn.is-danger {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.af-card__btn.is-danger:hover {
+  background: #fef2f2;
+}
+
+@media (max-width: 900px) {
+  .af-card__main {
+    grid-template-columns: 1fr;
+  }
+
+  .af-card__route {
+    justify-content: flex-start;
+  }
+
+  .af-card__schedule {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 600px) {
+  .af-card {
+    padding: 16px;
+  }
+
+  .af-card__route {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .af-card__stop-pill {
+    width: 100%;
+    border-radius: 10px;
+    line-height: 1.4;
+  }
+
+  .af-card__details {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .af-card__actions {
+    width: 100%;
+  }
+
+  .af-card__status,
+  .af-card__btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+}
+
+.af-list__more {
+  align-self: center;
+  min-height: 42px;
+  padding: 0 22px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #10243b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.af-list__more:hover {
+  background: #f1f5f9;
+}

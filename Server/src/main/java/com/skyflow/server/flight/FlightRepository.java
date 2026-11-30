@@ -11,7 +11,12 @@ import java.util.Optional;
 @Repository
 public interface FlightRepository extends JpaRepository<Flight, Long> {
 
+    List<Flight> findAllByOrderByIdDesc();
+
     Optional<Flight> findByFlightNumberIgnoreCase(String flightNumber);
+
+    Optional<Flight> findByFlightNumberIgnoreCaseAndDepartureDate(
+            String flightNumber, String departureDate);
 
     List<Flight> findByFromAirportCodeIgnoreCaseAndToAirportCodeIgnoreCase(
             String fromAirportCode, String toAirportCode);
@@ -27,9 +32,22 @@ public interface FlightRepository extends JpaRepository<Flight, Long> {
            "(:to IS NULL OR LOWER(f.toAirportCode) = LOWER(:to)) AND " +
            "(:airline IS NULL OR " +
            " LOWER(f.airline) LIKE LOWER(CONCAT('%', :airline, '%'))) AND " +
-           "(:status IS NULL OR LOWER(f.status) = LOWER(:status))")
+           "(:status IS NULL OR LOWER(f.status) = LOWER(:status)) AND " +
+           "(:tripType IS NULL OR LOWER(f.tripType) = LOWER(:tripType)) AND " +
+           "(:departureDate IS NULL OR f.departureDate = :departureDate) AND " +
+           "(:query IS NULL OR " +
+           " LOWER(f.flightNumber) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(f.airline) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(f.originCity) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(f.destinationCity) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(f.fromAirportCode) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(f.toAirportCode) LIKE LOWER(CONCAT('%', :query, '%'))) " +
+           "ORDER BY f.id DESC")
     List<Flight> filterFlights(@Param("from") String from,
                                @Param("to") String to,
                                @Param("airline") String airline,
-                               @Param("status") String status);
+                               @Param("status") String status,
+                               @Param("tripType") String tripType,
+                               @Param("departureDate") String departureDate,
+                               @Param("query") String query);
 }

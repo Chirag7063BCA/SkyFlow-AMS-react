@@ -1,8 +1,36 @@
-// Backend endpoint when ready: `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/bookings`
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 const STORAGE_KEY = 'skyflow_bookings';
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
+}
+
+function parseJsonSafe(raw, fallback) {
+  if (!raw) return fallback;
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function hydrateBooking(item) {
+  if (!item) return null;
+  const travellers = Array.isArray(item.travellers)
+    ? item.travellers
+    : parseJsonSafe(item.travellersJson, []);
+  const contact = item.contact || parseJsonSafe(item.contactJson, null);
+  return { ...item, travellers, contact };
+}
+
+function writeUserBookingsCache(userEmail, userList) {
+  const cleanEmail = normalizeEmail(userEmail);
+  const others = readSavedBookings().filter(
+    (b) => normalizeEmail(b.userEmail) !== cleanEmail,
+  );
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...userList, ...others]));
 }
 
 export function formatDocument(type, number, mask = true) {
@@ -47,9 +75,45 @@ function readSavedBookings() {
 export function getBookings(userEmail) {
   const cleanEmail = normalizeEmail(userEmail);
   if (!cleanEmail) return [];
-  return readSavedBookings().filter(
-    (booking) => normalizeEmail(booking.userEmail) === cleanEmail,
-  );
+  return readSavedBookings()
+    .map(hydrateBooking)
+    .filter((booking) => booking && normalizeEmail(booking.userEmail) === cleanEmail);
+}
+
+export async function fetchBookings(userEmail) {
+  const cleanEmail = normalizeEmail(userEmail);
+  if (!cleanEmail) return [];
+
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/bookings?email=${encodeURIComponent(cleanEmail)}`,
+    );
+    if (!res.ok) return getBookings(cleanEmail);
+    const data = await res.json();
+    if (!Array.isArray(data)) return getBookings(cleanEmail);
+
+    const hydrated = data.map(hydrateBooking).filter(Boolean);
+    writeUserBookingsCache(cleanEmail, hydrated);
+    return hydrated;
+  } catch {
+    return getBookings(cleanEmail);
+  }
+}
+
+export async function fetchBookingByPnr(pnr) {
+  const code = String(pnr || '').trim().toUpperCase();
+  if (!code) return null;
+
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/bookings/pnr/${encodeURIComponent(code)}`,
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return hydrateBooking(data);
+  } catch {
+    return null;
+  }
 }
 
 function formatDate(value) {
@@ -64,13 +128,15 @@ function formatDate(value) {
   });
 }
 
-export function saveBooking({ flight, departureDate, travellers, contact, totalAmount, userEmail }) {
+export async function saveBooking({ flight, departureDate, travellers, contact, totalAmount, userEmail }) {
   const main = travellers[0] || {};
   const fullName = `${main.firstName || ''} ${main.lastName || ''}`.trim();
+  const cleanEmail = normalizeEmail(userEmail || contact?.email);
 
-  const booking = {
+  const localBooking = {
     pnr: `SF${Math.floor(1000 + Math.random() * 9000)}`,
-    userEmail: normalizeEmail(userEmail || contact?.email),
+    userEmail: cleanEmail,
+    flightId: flight.id || null,
     status: 'upcoming',
     badge: 'CONFIRMED ✔',
     badgeTone: 'green',
@@ -98,11 +164,53 @@ export function saveBooking({ flight, departureDate, travellers, contact, totalA
     travellers,
     contact,
     totalAmount,
+    currency: flight.currency || 'INR',
   };
 
-  const updated = [booking, ...readSavedBookings()];
+  let savedBooking = localBooking;
+  try {
+    const res = await fetch(`${API_BASE_URL}/bookings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pnr: localBooking.pnr,
+        userEmail: localBooking.userEmail,
+        flightId: localBooking.flightId,
+        flightNumber: localBooking.flightNumber,
+        airline: localBooking.airline,
+        originCode: localBooking.origin.code,
+        originCity: localBooking.origin.city,
+        originAirport: localBooking.origin.airport,
+        destinationCode: localBooking.destination.code,
+        destinationCity: localBooking.destination.city,
+        destinationAirport: localBooking.destination.airport,
+        date: localBooking.date,
+        time: localBooking.time,
+        travelClass: localBooking.travelClass,
+        seat: localBooking.seat,
+        passenger: localBooking.passenger,
+        documentType: localBooking.travelDocument.type,
+        documentNumber: localBooking.travelDocument.number,
+        travellersJson: JSON.stringify(travellers || []),
+        contactJson: JSON.stringify(contact || {}),
+        totalAmount,
+        currency: localBooking.currency,
+      }),
+    });
+    if (res.ok) {
+      const serverData = await res.json();
+      savedBooking = hydrateBooking(serverData) || localBooking;
+    }
+  } catch {
+    // Fall back to local cache if server is offline
+  }
+
+  const updated = [
+    savedBooking,
+    ...readSavedBookings().filter((b) => b.pnr !== savedBooking.pnr),
+  ];
   localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  return booking;
+  return savedBooking;
 }
 
 export function encodePassToken(booking) {

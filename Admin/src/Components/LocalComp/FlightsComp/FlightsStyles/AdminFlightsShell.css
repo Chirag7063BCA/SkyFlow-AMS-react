@@ -1,0 +1,121 @@
+.af-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.af-shell__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 28px;
+  border: 1px solid #e6e9ef;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(16, 36, 59, 0.05);
+}
+
+.af-shell__eyebrow {
+  display: inline-block;
+  color: #d11243;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.af-shell__title {
+  margin: 8px 0 6px;
+  color: #10243b;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.af-shell__subtitle {
+  max-width: 640px;
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.af-shell__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 11px;
+  background: #d11243;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.af-shell__cta:hover {
+  background: #b50e38;
+  transform: translateY(-1px);
+}
+
+.af-shell__cta.is-secondary {
+  background: #10243b;
+}
+
+.af-shell__cta.is-secondary:hover {
+  background: #1a3657;
+}
+
+.af-shell__alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.af-shell__alert.is-success {
+  border: 1px solid #b7e4c7;
+  background: #edf9f0;
+  color: #166534;
+}
+
+.af-shell__alert.is-error {
+  border: 1px solid #f4c7c3;
+  background: #fff3f2;
+  color: #b42318;
+}
+
+.af-shell__alert-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+}
+
+.af-shell__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .af-shell__header {
+    padding: 18px 16px;
+  }
+
+  .af-shell__cta {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -1,7 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import AdminSidebar from './Components/Globalcomp/GlobalAfterloginComp/AdminSidebar.jsx'
+import AdminFlightsPage from './pages/AdminFlightsPage.jsx'
 import AdminLoginPage from './pages/AdminLoginPage.jsx'
-import { loginAdmin } from './services/adminAuth.js'
+import { loginAdmin } from './services/index.js'
 
 function AdminSectionPage({ title, description }) {
   return (
@@ -37,12 +38,7 @@ function AppRoutes() {
         />
         <Route
           path="/admin/flights"
-          element={
-            <AdminSectionPage
-              title="Flights"
-              description="Flight management will appear here."
-            />
-          }
+          element={<AdminFlightsPage />}
         />
         <Route
           path="/admin/bookings"

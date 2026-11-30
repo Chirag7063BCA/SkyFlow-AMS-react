@@ -5,7 +5,7 @@ import MyBookingsFilters from '../components/LocalComp/MyBookingsComp/MyBookings
 import MyBookingsHeader from '../components/LocalComp/MyBookingsComp/MyBookingsHeader';
 import MyBookingsTickets from '../components/LocalComp/MyBookingsComp/MyBookingsTickets';
 import { useAuth } from '../context/useAuth';
-import { getBookings } from '../services/bookingApi';
+import { fetchBookings, getBookings } from '../services/bookingApi';
 
 function matchesSearch(booking, query) {
   const fields = [
@@ -26,6 +26,28 @@ export default function MyBookingsPage() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [remoteState, setRemoteState] = useState(null);
+
+  useEffect(() => {
+    const email = currentUser?.email;
+    if (!email) return undefined;
+    let active = true;
+
+    fetchBookings(email).then((items) => {
+      if (active) setRemoteState({ email, items });
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.email]);
+
+  const bookings = useMemo(
+    () =>
+      remoteState?.email === currentUser?.email
+        ? remoteState.items
+        : getBookings(currentUser?.email),
+    [remoteState, currentUser?.email],
+  );
 
   useEffect(() => {
     if (isLoggedIn) return;
@@ -35,7 +57,6 @@ export default function MyBookingsPage() {
     return () => closeAuth(false);
   }, [isLoggedIn, openAuth, closeAuth, navigate]);
 
-  const bookings = getBookings(currentUser?.email);
   const upcomingBookings = bookings.filter((b) => b.status === 'upcoming');
 
   const filteredBookings = useMemo(() => {

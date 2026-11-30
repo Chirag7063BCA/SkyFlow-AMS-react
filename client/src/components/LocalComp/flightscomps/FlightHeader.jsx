@@ -9,19 +9,21 @@ import './FlightsStyles/FlightHeader.css';
 
 const TRIP_TYPES = [
   {
-    label: 'Round Trip',
-    description: 'Return flight included',
-    icon: '🔁',
-  },
-  {
     label: 'One Way',
     description: 'Single directional flight',
     icon: '➡',
   },
   {
+    label: 'Round Trip',
+    description: 'Coming soon',
+    icon: '🔁',
+    disabled: true,
+  },
+  {
     label: 'Multi City',
-    description: 'Add another city to your trip',
+    description: 'Coming soon',
     icon: '✈',
+    disabled: true,
   },
 ];
 
@@ -75,21 +77,13 @@ export default function FlightHeader({
 }) {
   const formRef = useRef(null);
   const [today] = useState(() => startOfDay(new Date()));
-  const [tripType, setTripType] = useState(
-    () => initialSearch?.tripType || 'Round Trip',
-  );
+  const [tripType, setTripType] = useState('One Way');
   const [from, setFrom] = useState(() => initialSearch?.from || '');
   const [to, setTo] = useState(() => initialSearch?.to || '');
   const [departureDate, setDepartureDate] = useState(() =>
     parseSearchDate(initialSearch?.departureDate, addDays(today, 1)),
   );
-  const [returnDate, setReturnDate] = useState(() =>
-    initialSearch?.returnDate
-      ? parseSearchDate(initialSearch.returnDate, addDays(today, 2))
-      : initialSearch?.tripType === 'One Way'
-        ? null
-        : addDays(today, 2),
-  );
+  const [returnDate, setReturnDate] = useState(null);
   const [travellers, setTravellers] = useState(
     () => initialSearch?.travellers || 1,
   );
@@ -115,9 +109,9 @@ export default function FlightHeader({
   };
 
   const handleTripTypeChange = (value) => {
-    setTripType(value);
-    if (value === 'One Way') setReturnDate(null);
-    else if (!returnDate) setReturnDate(addDays(departureDate, 1));
+    if (value !== 'One Way') return;
+    setTripType('One Way');
+    setReturnDate(null);
     setOpenMenu(null);
   };
 

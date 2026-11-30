@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { hasAdminSession, logoutAdmin } from '../../../services/adminAuth.js'
+import { LayoutDashboard, Plane, Settings, Ticket, Users } from 'lucide-react'
+import { hasAdminSession, logoutAdmin } from '../../../services/index.js'
 import './GlobalAfterloginCompStyles/AdminSidebar.css'
 
 const navigationItems = [
-  { label: 'Dashboard', path: '/admin/dashboard', icon: '◉' },
-  { label: 'Flights', path: '/admin/flights', icon: '✈' },
-  { label: 'Bookings', path: '/admin/bookings', icon: '▣' },
-  { label: 'Passengers', path: '/admin/passengers', icon: '◌' },
-  { label: 'Settings', path: '/admin/settings', icon: '⚙' },
+  { label: 'Dashboard', path: '/admin/dashboard', Icon: LayoutDashboard },
+  { label: 'Flights', path: '/admin/flights', Icon: Plane },
+  { label: 'Bookings', path: '/admin/bookings', Icon: Ticket },
+  { label: 'Passengers', path: '/admin/passengers', Icon: Users },
+  { label: 'Settings', path: '/admin/settings', Icon: Settings },
 ]
 
 function AdminSidebar() {
@@ -67,18 +68,23 @@ function AdminSidebar() {
         </Link>
 
         <nav id="admin-navigation" className="sidebar-nav" aria-label="Admin navigation">
-          {navigationItems.map((item) => (
-            <NavLink
-              key={item.path}
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-              to={item.path}
-              end={item.path === '/admin/dashboard'}
-              onClick={closeSidebar}
-            >
-              <span className="nav-item__icon" aria-hidden="true">{item.icon}</span>
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
+          {navigationItems.map((item) => {
+            const NavIcon = item.Icon
+            return (
+              <NavLink
+                key={item.path}
+                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                to={item.path}
+                end={item.path === '/admin/dashboard'}
+                onClick={closeSidebar}
+              >
+                <span className="nav-item__icon" aria-hidden="true">
+                  <NavIcon size={18} strokeWidth={2} />
+                </span>
+                <span>{item.label}</span>
+              </NavLink>
+            )
+          })}
         </nav>
 
         <section className="sidebar-card" aria-label="Live view status">

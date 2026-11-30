@@ -1,3 +1,5 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+
 function AdminShowcase() {
   return (
     <aside className="admin-showcase" aria-label="SkyFlow administration">
@@ -28,7 +30,9 @@ function AdminShowcase() {
           <strong>Administrator</strong>
           <small>SkyFlow workspace</small>
         </span>
-        <span className="admin-showcase__arrows" aria-hidden="true">← &nbsp; →</span>
+        <span className="admin-showcase__arrows" aria-hidden="true">
+          <ArrowLeft size={14} /> <ArrowRight size={14} />
+        </span>
       </div>
     </aside>
   )

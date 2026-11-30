@@ -1,9 +1,10 @@
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import logoGif from '../assets/navbar logo.gif';
 import planeBanner from '../assets/Hero.png';
 import BoardingBarcode from '../components/LocalComp/MyBookingsComp/BoardingBarcode';
 import { useAuth } from '../context/useAuth';
-import { decodePassToken, getBookingDocument, getBookings } from '../services/bookingApi';
+import { decodePassToken, fetchBookingByPnr, getBookingDocument, getBookings } from '../services/bookingApi';
 import './BoardingPassPage.css';
 
 function getGate(flightNumber) {
@@ -96,6 +97,7 @@ export default function BoardingPassPage() {
   const { currentUser } = useAuth();
   const token = searchParams.get('t');
   const pnrParam = searchParams.get('pnr');
+  const [remotePass, setRemotePass] = useState(null);
 
   let pass = decodePassToken(token);
   if (!pass && pnrParam && currentUser?.email) {
@@ -105,6 +107,22 @@ export default function BoardingPassPage() {
       pass = { ...found, docLabel: doc.label, docValue: doc.value };
     }
   }
+  if (!pass && remotePass) {
+    pass = remotePass;
+  }
+
+  useEffect(() => {
+    if (pass || !pnrParam) return undefined;
+    let active = true;
+    fetchBookingByPnr(pnrParam).then((found) => {
+      if (!active || !found) return;
+      const doc = getBookingDocument(found);
+      setRemotePass({ ...found, docLabel: doc.label, docValue: doc.value });
+    });
+    return () => {
+      active = false;
+    };
+  }, [pass, pnrParam]);
 
   if (!pass) {
     return (

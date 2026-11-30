@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowRight, ShieldCheck } from 'lucide-react'
 
 const currentYear = new Date().getFullYear()
 
@@ -36,7 +37,7 @@ function AdminCredentialsForm({ onLogin, onForgotPassword }) {
           <span>SKYFLOW</span>
         </a>
         <span className="admin-login__secure">
-          <span aria-hidden="true">●</span> ADMIN PORTAL
+          <ShieldCheck size={14} aria-hidden="true" /> ADMIN PORTAL
         </span>
       </header>
 
@@ -103,7 +104,7 @@ function AdminCredentialsForm({ onLogin, onForgotPassword }) {
             aria-busy={isSubmitting}
           >
             {isSubmitting ? 'Signing in…' : 'Sign in'}
-            {!isSubmitting && <span aria-hidden="true">→</span>}
+            {!isSubmitting && <ArrowRight size={16} aria-hidden="true" />}
           </button>
         </form>
       </div>

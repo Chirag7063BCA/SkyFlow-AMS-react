@@ -41,8 +41,17 @@ export default function FlightSelectField({
               type="button"
               key={option.label}
               role="option"
+              disabled={Boolean(option.disabled)}
+              aria-disabled={option.disabled || undefined}
               aria-selected={value === option.label}
-              onClick={() => onChange(option.label)}
+              style={
+                option.disabled
+                  ? { opacity: 0.55, cursor: 'not-allowed' }
+                  : undefined
+              }
+              onClick={() => {
+                if (!option.disabled) onChange(option.label);
+              }}
             >
               {option.icon && (
                 <span className="fsb-choice-option__icon" aria-hidden="true">

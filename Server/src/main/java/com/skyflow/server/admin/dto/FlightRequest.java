@@ -1,0 +1,31 @@
+package com.skyflow.server.admin.dto;
+
+public record FlightRequest(
+        String flightNumber,
+        String airline,
+        String originCity,
+        String destinationCity,
+        String fromAirportCode,
+        String toAirportCode,
+        String tripType,
+        String departureDate,
+        String departureTime,
+        String arrivalTime,
+        String duration,
+        Integer stops,
+        Boolean nonStop,
+        String stopDetails,
+        String aircraft,
+        String status,
+        Integer totalSeats,
+        Integer economySeats,
+        Integer premiumEconomySeats,
+        Integer businessSeats,
+        Integer firstClassSeats,
+        Integer economyFare,
+        Integer premiumEconomyFare,
+        Integer businessFare,
+        Integer firstClassFare,
+        String currency,
+        String fare
+) {}

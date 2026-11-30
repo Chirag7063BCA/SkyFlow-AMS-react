@@ -41,6 +41,7 @@ export default function FlightBP({
   const [travellers, setTravellers] = useState([]);
   const [travellerError, setTravellerError] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [contact, setContact] = useState({
     countryCode: '+91',
     email: currentUser?.email || '',
@@ -126,21 +127,26 @@ export default function FlightBP({
     setStep((current) => Math.min(current + 1, steps.length));
   };
 
-  const handleSaveBooking = () => {
+  const handleSaveBooking = async () => {
     if (!isLoggedIn) {
       openAuth('signin', 'Please sign in to confirm your booking.');
       return;
     }
-    if (confirmedBooking) return;
-    const saved = saveBooking({
-      flight,
-      departureDate,
-      travellers,
-      contact,
-      totalAmount: fareAmount * bookingTravellerCount,
-      userEmail: currentUser?.email,
-    });
-    setConfirmedBooking(saved);
+    if (confirmedBooking || isSaving) return;
+    setIsSaving(true);
+    try {
+      const saved = await saveBooking({
+        flight,
+        departureDate,
+        travellers,
+        contact,
+        totalAmount: fareAmount * bookingTravellerCount,
+        userEmail: currentUser?.email,
+      });
+      setConfirmedBooking(saved);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -248,9 +254,10 @@ export default function FlightBP({
                 <button
                   type="button"
                   className="flight-booking-primary"
+                  disabled={isSaving}
                   onClick={handleSaveBooking}
                 >
-                  Confirm booking
+                  {isSaving ? 'Saving booking...' : 'Confirm booking'}
                   <span aria-hidden="true">→</span>
                 </button>
               )}

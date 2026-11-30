@@ -1,0 +1,126 @@
+import { useCallback, useState } from 'react';
+import { useAuth } from '../../../../context/useAuth';
+import FlightBP from '../FlightBookingProcessComp/FlightBP';
+import {
+  formatFlightPrice,
+  getCabinInfo,
+  getFlightSourceCurrency,
+  getStopCount,
+  parseStopDetails,
+} from './flightUtils';
+
+export default function FlightCard({ flight, index, currency, search }) {
+  const { isLoggedIn, openAuth } = useAuth();
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const closeBooking = useCallback(() => setIsBookingOpen(false), []);
+
+  const isCancelled =
+    String(flight.status || '').trim().toLowerCase() === 'cancelled';
+
+  const handleBookClick = () => {
+    if (isCancelled) return;
+    if (!isLoggedIn) {
+      openAuth('signin', 'Please sign in to book a flight.', () => {
+        setIsBookingOpen(true);
+      });
+      return;
+    }
+    setIsBookingOpen(true);
+  };
+
+  const statusClass = String(flight.status || '')
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+  const stopCount = getStopCount(flight);
+  const stopovers = parseStopDetails(flight.stopDetails);
+  const stopLabel =
+    stopCount === 0
+      ? 'Non-stop'
+      : `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'}`;
+  const travellerCount = Math.max(
+    1,
+    Math.floor(Number(search?.travellers) || 1),
+  );
+  const sourceCurrency = getFlightSourceCurrency(flight);
+  const cabinInfo = getCabinInfo(flight, search?.cabinClass);
+  const formattedPrice = formatFlightPrice(
+    cabinInfo.fare,
+    currency,
+    sourceCurrency,
+  );
+
+  return (
+    <>
+      <article
+        className="flight-card"
+        style={{ animationDelay: `${Math.min(index, 8) * 0.03}s` }}
+      >
+        <div className="card-top">
+          <div>
+            <p className="card-airline">
+              {flight.flightNumber} · {flight.airline}
+              {flight.aircraft ? ` · ${flight.aircraft}` : ''}
+            </p>
+            <h3 className="card-route">
+              {flight.originCity} → {flight.destinationCity}
+            </h3>
+          </div>
+          <div className="card-time">
+            <strong>
+              {flight.departureTime} – {flight.arrivalTime}
+            </strong>
+            <span>{flight.duration}</span>
+          </div>
+        </div>
+
+        <div className="card-meta">
+          <span className="pill">
+            {flight.fromAirportCode} → {flight.toAirportCode}
+          </span>
+          <span className="pill">{stopLabel}</span>
+          {stopovers.map((stop, stopIdx) => (
+            <span className="pill" key={`${stop.iata || stop.city}-${stopIdx}`}>
+              Stop {stopIdx + 1}: {stop.city}
+              {stop.state ? `, ${stop.state}` : ''} ({stop.iata})
+              {stop.layover ? ` · ${stop.layover}` : ''}
+            </span>
+          ))}
+          {flight.departureDate && (
+            <span className="pill">{flight.departureDate}</span>
+          )}
+          {cabinInfo.seats !== null && (
+            <span className="pill">
+              {cabinInfo.seats} {cabinInfo.label} seats
+            </span>
+          )}
+          {flight.status && (
+            <span className={`pill ${statusClass}`}>{flight.status}</span>
+          )}
+          <span className="card-price">{formattedPrice}</span>
+          <button
+            className="flight-book-button"
+            type="button"
+            disabled={isCancelled}
+            onClick={handleBookClick}
+          >
+            {isCancelled ? 'Cancelled' : 'Book flight'}
+          </button>
+        </div>
+      </article>
+
+      {isBookingOpen && isLoggedIn && (
+        <FlightBP
+          flight={{ ...flight, cabinClass: cabinInfo.label }}
+          departureDate={search?.departureDate || flight.departureDate}
+          travellerCount={travellerCount}
+          priceLabel={formattedPrice}
+          fareAmount={cabinInfo.fare}
+          formatFare={(amount) =>
+            formatFlightPrice(amount, currency, sourceCurrency)
+          }
+          onClose={closeBooking}
+        />
+      )}
+    </>
+  );
+}

@@ -1,8 +1,52 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
-let cachedAirports = null;
-let cachedFlights = null;
+const AIRPORTS_CACHE_KEY = 'skyflow_client_airports_cache';
+const FLIGHTS_CACHE_KEY = 'skyflow_client_flights_cache';
+
+function readCache(key) {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(key) || 'null');
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(key, value) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function dedupeAirports(list) {
+  if (!Array.isArray(list)) return [];
+  const seenCodes = new Set();
+  const seenNames = new Set();
+
+  return list.filter((airport) => {
+    if (!airport) return false;
+    const iata = String(airport.iata || '').trim().toUpperCase();
+    const city = String(airport.city || '').trim().toLowerCase();
+    const name = String(airport.name || '').trim().toLowerCase();
+    const nameKey = `${city}|${name}`;
+
+    if ((iata && seenCodes.has(iata)) || seenNames.has(nameKey)) {
+      return false;
+    }
+    if (iata) seenCodes.add(iata);
+    seenNames.add(nameKey);
+    return true;
+  });
+}
+
+let cachedAirports = (() => {
+  const stored = readCache(AIRPORTS_CACHE_KEY);
+  return stored ? dedupeAirports(stored) : null;
+})();
+let cachedFlights = readCache(FLIGHTS_CACHE_KEY);
 
 // Reusable GET helper that returns parsed JSON or null on failure
 async function getJson(endpoint) {
@@ -41,8 +85,12 @@ export async function getAirports(query = '') {
 
   const data = await getJson(endpoint);
   if (Array.isArray(data)) {
-    if (!q) cachedAirports = data;
-    return data;
+    const clean = dedupeAirports(data);
+    if (!q) {
+      cachedAirports = clean;
+      writeCache(AIRPORTS_CACHE_KEY, clean);
+    }
+    return clean;
   }
   return cachedAirports || [];
 }
@@ -67,7 +115,10 @@ export async function getFlights(filters = {}) {
 
   const data = await getJson(endpoint);
   if (Array.isArray(data)) {
-    if (!qs) cachedFlights = data;
+    if (!qs) {
+      cachedFlights = data;
+      writeCache(FLIGHTS_CACHE_KEY, data);
+    }
     return data;
   }
   return cachedFlights || [];

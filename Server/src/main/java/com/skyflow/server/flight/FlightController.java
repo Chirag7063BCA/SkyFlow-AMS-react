@@ -9,10 +9,10 @@ import java.util.List;
 @RequestMapping("/api/flights")
 public class FlightController {
 
-    private final FlightRepository flightRepository;
+    private final FlightCatalogService flightCatalogService;
 
-    public FlightController(FlightRepository flightRepository) {
-        this.flightRepository = flightRepository;
+    public FlightController(FlightCatalogService flightCatalogService) {
+        this.flightCatalogService = flightCatalogService;
     }
 
     @GetMapping
@@ -20,29 +20,21 @@ public class FlightController {
             @RequestParam(required = false) String from,
             @RequestParam(required = false) String to,
             @RequestParam(required = false) String airline,
-            @RequestParam(required = false) String status) {
-
-        String f = (from != null && !from.isBlank()) ? from.trim() : null;
-        String t = (to != null && !to.isBlank()) ? to.trim() : null;
-        String a = (airline != null && !airline.isBlank())
-                ? airline.trim() : null;
-        String s = (status != null && !status.isBlank())
-                ? status.trim() : null;
-
-        if (f == null && t == null && a == null && s == null) {
-            return ResponseEntity.ok(flightRepository.findAll());
-        }
-
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String tripType,
+            @RequestParam(required = false) String departureDate,
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) String bucket) {
         return ResponseEntity.ok(
-            flightRepository.filterFlights(f, t, a, s)
+                flightCatalogService.filterFlights(
+                        from, to, airline, status, tripType, departureDate, query, bucket)
         );
     }
 
     @GetMapping("/{flightNumber}")
     public ResponseEntity<Flight> getFlightByNumber(
             @PathVariable String flightNumber) {
-        return flightRepository
-                .findByFlightNumberIgnoreCase(flightNumber.trim())
+        return flightCatalogService.findByFlightNumber(flightNumber)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

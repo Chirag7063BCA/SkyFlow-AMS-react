@@ -64,10 +64,10 @@ export default function MyBookingsExplore({ upcomingBookings = [] }) {
           className="mb-hub-card mb-hub-wide mb-hub-photo"
           style={{ '--mb-hub-card-bg': `url("${heroPlaneImg}")` }}
         >
-          <strong>NEED CHANGES OR REFUNDS?</strong>
+          <strong>CANCEL OR REFUND?</strong>
           <p>
-            Reschedule a ticket, check baggage rules, or follow up on a
-            cancellation in the Help Center.
+            Cancel a ticket, check refund status, or get support in the Help
+            Center.
           </p>
         </Link>
       </div>

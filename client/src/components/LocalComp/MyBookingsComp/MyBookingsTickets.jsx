@@ -191,7 +191,6 @@ export default function MyBookingsTickets({ bookings }) {
           </div>
         ) : (
           <div className="mb-empty-state">
-            <div className="mb-empty-icon" aria-hidden="true">🎫</div>
             <h2>No bookings found</h2>
             <p>Book a flight or try another filter to see your tickets here.</p>
           </div>

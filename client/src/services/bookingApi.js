@@ -1,10 +1,6 @@
 import { decrementCachedFlightSeats } from './flightApi';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.DEV
-    ? '/api'
-    : `http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8080/api`);
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 const STORAGE_KEY = 'skyflow_bookings';
 const PENDING_STRIPE_KEY = 'skyflow_pending_stripe_booking';
 

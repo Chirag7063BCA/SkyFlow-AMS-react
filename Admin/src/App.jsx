@@ -1,8 +1,19 @@
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
 import AdminSidebar from './Components/Globalcomp/GlobalAfterloginComp/AdminSidebar.jsx'
+import { AdminBookingsProvider } from './context/AdminBookingsContext.jsx'
+import AdminBookingsPage from './pages/AdminBookingsPage.jsx'
 import AdminFlightsPage from './pages/AdminFlightsPage.jsx'
 import AdminLoginPage from './pages/AdminLoginPage.jsx'
+import AdminScannerPage from './pages/AdminScannerPage.jsx'
 import { loginAdmin } from './services/index.js'
+
+function AdminBookingsLayout() {
+  return (
+    <AdminBookingsProvider>
+      <Outlet />
+    </AdminBookingsProvider>
+  )
+}
 
 function AdminSectionPage({ title, description }) {
   return (
@@ -40,15 +51,16 @@ function AppRoutes() {
           path="/admin/flights"
           element={<AdminFlightsPage />}
         />
-        <Route
-          path="/admin/bookings"
-          element={
-            <AdminSectionPage
-              title="Bookings"
-              description="Booking management will appear here."
-            />
-          }
-        />
+        <Route element={<AdminBookingsLayout />}>
+          <Route
+            path="/admin/bookings"
+            element={<AdminBookingsPage />}
+          />
+          <Route
+            path="/admin/scanner"
+            element={<AdminScannerPage />}
+          />
+        </Route>
         <Route
           path="/admin/passengers"
           element={

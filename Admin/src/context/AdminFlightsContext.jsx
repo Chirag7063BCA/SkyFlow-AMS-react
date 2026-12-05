@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -33,20 +32,6 @@ export function AdminFlightsProvider({ children }) {
   const [editingFlight, setEditingFlight] = useState(null)
   const [filters, setFilters] = useState(INITIAL_FILTERS)
   const [feedback, setFeedback] = useState(null)
-
-  const reloadFlights = useCallback(async () => {
-    const [flightsRes, airportsList] = await Promise.all([
-      fetchAdminFlights(),
-      fetchAdminAirports(),
-    ])
-    if (flightsRes.success) {
-      setFlights(flightsRes.flights)
-    } else if (flightsRes.message) {
-      setFeedback({ type: 'error', message: flightsRes.message })
-    }
-    setAirports(airportsList)
-    setIsLoading(false)
-  }, [])
 
   useEffect(() => {
     let active = true
@@ -92,7 +77,8 @@ export function AdminFlightsProvider({ children }) {
 
   const handleSubmitFlight = async (payload) => {
     setIsSubmitting(true)
-    const res = editingFlight
+    const isEdit = Boolean(editingFlight)
+    const res = isEdit
       ? await updateAdminFlight(editingFlight.id, payload)
       : await releaseAdminFlight(payload)
     setIsSubmitting(false)
@@ -102,9 +88,15 @@ export function AdminFlightsProvider({ children }) {
       return
     }
 
+    if (res.flight) {
+      setFlights((prev) =>
+        isEdit
+          ? prev.map((f) => (f.id === res.flight.id ? res.flight : f))
+          : [res.flight, ...prev],
+      )
+    }
     setFeedback({ type: 'success', message: res.message })
     setEditingFlight(null)
-    await reloadFlights()
   }
 
   const handleStatusChange = async (id, status) => {

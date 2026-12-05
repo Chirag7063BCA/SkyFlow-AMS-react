@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Plane, Settings, Ticket, Users } from 'lucide-react'
+import { LayoutDashboard, Plane, QrCode, Settings, Ticket, Users } from 'lucide-react'
 import { hasAdminSession, logoutAdmin } from '../../../services/index.js'
 import './GlobalAfterloginCompStyles/AdminSidebar.css'
 
@@ -8,6 +8,7 @@ const navigationItems = [
   { label: 'Dashboard', path: '/admin/dashboard', Icon: LayoutDashboard },
   { label: 'Flights', path: '/admin/flights', Icon: Plane },
   { label: 'Bookings', path: '/admin/bookings', Icon: Ticket },
+  { label: 'Ticket Scanner', path: '/admin/scanner', Icon: QrCode },
   { label: 'Passengers', path: '/admin/passengers', Icon: Users },
   { label: 'Settings', path: '/admin/settings', Icon: Settings },
 ]

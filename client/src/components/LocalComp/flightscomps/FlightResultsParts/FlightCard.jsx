@@ -9,6 +9,21 @@ import {
   parseStopDetails,
 } from './flightUtils';
 
+const formatFlightDate = (raw) => {
+  if (!raw) return '';
+  const value =
+    raw instanceof Date
+      ? raw
+      : new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw);
+  if (Number.isNaN(value.getTime())) return String(raw);
+  return value.toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
 export default function FlightCard({ flight, index, currency, search }) {
   const { isLoggedIn, openAuth } = useAuth();
   const [isBookingOpen, setIsBookingOpen] = useState(false);
@@ -48,6 +63,9 @@ export default function FlightCard({ flight, index, currency, search }) {
     currency,
     sourceCurrency,
   );
+  const displayDate = formatFlightDate(
+    flight.departureDate || search?.departureDate,
+  );
 
   return (
     <>
@@ -64,6 +82,11 @@ export default function FlightCard({ flight, index, currency, search }) {
             <h3 className="card-route">
               {flight.originCity} → {flight.destinationCity}
             </h3>
+            {displayDate && (
+              <p className="card-airline" style={{ margin: '0.35rem 0 0' }}>
+                {displayDate}
+              </p>
+            )}
           </div>
           <div className="card-time">
             <strong>
@@ -85,9 +108,6 @@ export default function FlightCard({ flight, index, currency, search }) {
               {stop.layover ? ` · ${stop.layover}` : ''}
             </span>
           ))}
-          {flight.departureDate && (
-            <span className="pill">{flight.departureDate}</span>
-          )}
           {cabinInfo.seats !== null && (
             <span className="pill">
               {cabinInfo.seats} {cabinInfo.label} seats

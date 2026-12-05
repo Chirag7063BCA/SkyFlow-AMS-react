@@ -25,9 +25,10 @@ public class FlightController {
             @RequestParam(required = false) String departureDate,
             @RequestParam(required = false) String query,
             @RequestParam(required = false) String bucket) {
+        String effectiveBucket = (bucket == null || bucket.isBlank()) ? "active" : bucket;
         return ResponseEntity.ok(
                 flightCatalogService.filterFlights(
-                        from, to, airline, status, tripType, departureDate, query, bucket)
+                        from, to, airline, status, tripType, departureDate, query, effectiveBucket)
         );
     }
 

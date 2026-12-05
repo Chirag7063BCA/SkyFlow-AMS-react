@@ -86,6 +86,12 @@ public class Booking {
     @Column(nullable = false, length = 30)
     private String status = "upcoming";
 
+    @Column(name = "checked_in", nullable = false)
+    private Boolean checkedIn = false;
+
+    @Column(name = "checked_in_at")
+    private LocalDateTime checkedInAt;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
@@ -104,6 +110,7 @@ public class Booking {
         if (createdAt == null) createdAt = now;
         if (statusUpdatedAt == null) statusUpdatedAt = now;
         if (status == null || status.isBlank()) status = "upcoming";
+        if (checkedIn == null) checkedIn = false;
         syncStatusTimestamps(now);
     }
 
@@ -198,6 +205,12 @@ public class Booking {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public Boolean getCheckedIn() { return checkedIn; }
+    public void setCheckedIn(Boolean checkedIn) { this.checkedIn = checkedIn; }
+
+    public LocalDateTime getCheckedInAt() { return checkedInAt; }
+    public void setCheckedInAt(LocalDateTime checkedInAt) { this.checkedInAt = checkedInAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

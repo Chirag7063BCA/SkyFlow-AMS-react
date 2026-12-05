@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  dedupeAirports,
   getAirports,
   getAirportsSync,
 } from '../../../services/flightApi';
@@ -112,7 +113,7 @@ export default function Hero() {
 
   const query = activeAirport === 'from' ? from : to;
   const airportSuggestions = activeAirport
-    ? airports
+    ? dedupeAirports(airports)
         .filter((airport) => {
           const searchText = (
             `${airport.city} ${airport.name} ` +

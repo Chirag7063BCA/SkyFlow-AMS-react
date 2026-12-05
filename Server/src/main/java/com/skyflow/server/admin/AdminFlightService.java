@@ -2,6 +2,7 @@ package com.skyflow.server.admin;
 
 import com.skyflow.server.admin.dto.FlightRequest;
 import com.skyflow.server.admin.dto.FlightResponse;
+import com.skyflow.server.booking.BookingService;
 import com.skyflow.server.flight.Flight;
 import com.skyflow.server.flight.FlightCatalogService;
 import com.skyflow.server.flight.FlightRepository;
@@ -19,12 +20,15 @@ public class AdminFlightService {
 
     private final FlightRepository flightRepository;
     private final FlightCatalogService flightCatalogService;
+    private final BookingService bookingService;
 
     public AdminFlightService(
             FlightRepository flightRepository,
-            FlightCatalogService flightCatalogService) {
+            FlightCatalogService flightCatalogService,
+            BookingService bookingService) {
         this.flightRepository = flightRepository;
         this.flightCatalogService = flightCatalogService;
+        this.bookingService = bookingService;
     }
 
     public ResponseEntity<FlightResponse> createFlight(FlightRequest req) {
@@ -91,6 +95,7 @@ public class AdminFlightService {
 
         Flight saved = flightRepository.save(flight);
         flightCatalogService.invalidateCache();
+        bookingService.invalidateCache();
         return ResponseEntity.ok(new FlightResponse(
                 true,
                 "Flight " + saved.getFlightNumber() + " updated successfully!",
@@ -114,6 +119,7 @@ public class AdminFlightService {
         flight.setStatus(nextStatus);
         Flight saved = flightRepository.save(flight);
         flightCatalogService.invalidateCache();
+        bookingService.invalidateCache();
         return ResponseEntity.ok(new FlightResponse(
                 true,
                 "Flight status updated to " + saved.getStatus() + ".",
@@ -129,6 +135,7 @@ public class AdminFlightService {
 
         flightRepository.delete(existingOpt.get());
         flightCatalogService.invalidateCache();
+        bookingService.invalidateCache();
         return ResponseEntity.ok(new FlightResponse(
                 true,
                 "Flight deleted successfully.",

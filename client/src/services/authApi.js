@@ -55,27 +55,109 @@ export async function updateUserProfile(profile) {
   return { success: true, user: data?.user, message: 'Saved' };
 }
 
+const GOOGLE_STATE_KEY = 'skyflow_google_oauth_state';
+const GOOGLE_RETURN_KEY = 'skyflow_google_return_to';
+let pendingGoogleRedirect = null;
+
+async function completeGoogleAccessToken(accessToken) {
+  const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw new Error('Failed to retrieve profile');
+  const profile = await res.json();
+  if (!profile.email || profile.email_verified === false) {
+    throw new Error('Please use a verified Google account with a valid email.');
+  }
+  const googleUserData = {
+    name: profile.name || profile.email.split('@')[0],
+    email: profile.email.trim().toLowerCase(),
+    picture: profile.picture || '',
+  };
+  const syncRes = await syncGoogleUser(googleUserData);
+  return syncRes.user || googleUserData;
+}
+
+function startGoogleRedirectSignIn(clientId) {
+  const state =
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const returnTo = `${window.location.pathname}${window.location.search}`;
+
+  sessionStorage.setItem(GOOGLE_STATE_KEY, state);
+  sessionStorage.setItem(GOOGLE_RETURN_KEY, returnTo);
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: window.location.origin,
+    response_type: 'token',
+    scope: 'email profile openid',
+    prompt: 'select_account',
+    state,
+  });
+
+  window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+}
+
+export function consumeGoogleRedirectCallback() {
+  if (pendingGoogleRedirect) return pendingGoogleRedirect;
+
+  const rawHash = window.location.hash;
+  if (!rawHash || (!rawHash.includes('access_token=') && !rawHash.includes('error='))) {
+    return Promise.resolve(null);
+  }
+
+  const hashParams = new URLSearchParams(rawHash.slice(1));
+  const accessToken = hashParams.get('access_token');
+  const oauthError = hashParams.get('error');
+  const returnedState = hashParams.get('state');
+  const expectedState = sessionStorage.getItem(GOOGLE_STATE_KEY);
+  const returnTo = sessionStorage.getItem(GOOGLE_RETURN_KEY) || '/';
+
+  sessionStorage.removeItem(GOOGLE_STATE_KEY);
+  sessionStorage.removeItem(GOOGLE_RETURN_KEY);
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+
+  if (expectedState && returnedState !== expectedState) {
+    return Promise.resolve({ error: 'Google sign-in verification failed. Please try again.', returnTo });
+  }
+  if (oauthError) {
+    return Promise.resolve({ error: 'Google sign-in was cancelled.', returnTo });
+  }
+  if (!accessToken) {
+    return Promise.resolve(null);
+  }
+
+  pendingGoogleRedirect = completeGoogleAccessToken(accessToken)
+    .then((user) => ({ user, returnTo }))
+    .catch((err) => ({ error: err?.message || 'Failed to fetch profile details from Google.', returnTo }));
+
+  return pendingGoogleRedirect;
+}
+
 export function triggerGoogleSignIn({ clientId, onLoading, onError, onSuccess }) {
   if (!clientId) {
     onError('Google Client ID not configured. Please check your .env file.');
     return;
   }
-  if (!window.google?.accounts?.oauth2) {
-    onError('Google Identity Services not loaded. Please verify your connection.');
-    return;
-  }
 
   onLoading?.(true);
+  if (!window.google?.accounts?.oauth2) {
+    startGoogleRedirectSignIn(clientId);
+    return;
+  }
 
   try {
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: 'email profile openid',
       error_callback: (err) => {
-        onLoading?.(false);
         if (err?.type === 'popup_failed_to_open') {
-          onError('Google sign-in pop-up was blocked. Please allow pop-ups for this site and try again.');
-        } else if (err?.type === 'popup_closed') {
+          startGoogleRedirectSignIn(clientId);
+          return;
+        }
+        onLoading?.(false);
+        if (err?.type === 'popup_closed') {
           onError('Google sign-in window was closed before completing.');
         } else {
           onError('Google sign-in could not be completed. Please try again.');
@@ -88,30 +170,15 @@ export function triggerGoogleSignIn({ clientId, onLoading, onError, onSuccess })
           return;
         }
         try {
-          const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-            headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-          });
-          if (!res.ok) throw new Error('Failed to retrieve profile');
-          const profile = await res.json();
-          if (profile.email && profile.email_verified !== false) {
-            const googleUserData = {
-              name: profile.name || profile.email.split('@')[0],
-              email: profile.email.trim().toLowerCase(),
-              picture: profile.picture || '',
-            };
-            const syncRes = await syncGoogleUser(googleUserData);
-            onSuccess(syncRes.user || googleUserData);
-          } else {
-            onError('Please use a verified Google account with a valid email.');
-          }
-        } catch {
-          onError('Failed to fetch profile details from Google.');
+          const user = await completeGoogleAccessToken(tokenResponse.access_token);
+          onSuccess(user);
+        } catch (err) {
+          onError(err?.message || 'Failed to fetch profile details from Google.');
         }
       },
     });
     tokenClient.requestAccessToken({ prompt: 'select_account' });
-  } catch (err) {
-    onLoading?.(false);
-    onError(err.message || 'Error initializing Google authentication.');
+  } catch {
+    startGoogleRedirectSignIn(clientId);
   }
 }

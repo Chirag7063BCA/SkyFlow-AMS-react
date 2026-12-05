@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
-import { updateUserProfile } from '../services/authApi';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { consumeGoogleRedirectCallback, updateUserProfile } from '../services/authApi';
 import { AuthContext } from './authContextDef';
 
 function getSavedUser() {
@@ -12,6 +13,7 @@ function getSavedUser() {
 }
 
 export function AuthProvider({ children }) {
+  const navigate = useNavigate();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState('signin');
   const [authMessage, setAuthMessage] = useState('');
@@ -36,7 +38,7 @@ export function AuthProvider({ children }) {
     if (runOnClose && onClose) onClose();
   }, []);
 
-  const handleLoginSuccess = (user) => {
+  const handleLoginSuccess = useCallback((user) => {
     if (!user?.email) return;
     localStorage.setItem('skyflow_user', JSON.stringify(user));
     setCurrentUser(user);
@@ -45,7 +47,26 @@ export function AuthProvider({ children }) {
     afterCloseRef.current = null;
     afterLoginRef.current?.(user);
     afterLoginRef.current = null;
-  };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    consumeGoogleRedirectCallback().then((result) => {
+      if (!active || !result) return;
+      if (result.user) {
+        handleLoginSuccess(result.user);
+        const currentPath = `${window.location.pathname}${window.location.search}`;
+        if (result.returnTo && result.returnTo !== currentPath) {
+          navigate(result.returnTo, { replace: true });
+        }
+      } else if (result.error) {
+        openAuth('signin', result.error);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [handleLoginSuccess, navigate, openAuth]);
 
   const updateProfile = async (updates) => {
     if (!currentUser) return { success: false };

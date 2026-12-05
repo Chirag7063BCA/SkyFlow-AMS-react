@@ -20,7 +20,9 @@ public class CorsConfig implements WebMvcConfigurer {
                 "http://localhost:*",
                 "https://localhost:*",
                 "http://127.0.0.1:*",
-                "https://127.0.0.1:*"
+                "https://127.0.0.1:*",
+                "https://sky-flow-ams-react.vercel.app",
+                "https://sky-flow-ams-admin.vercel.app"
         ));
         if (extraAllowedOrigins != null && !extraAllowedOrigins.isBlank()) {
             for (String origin : extraAllowedOrigins.split(",")) {

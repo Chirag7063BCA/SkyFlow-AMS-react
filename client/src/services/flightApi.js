@@ -50,13 +50,25 @@ let cachedAirports = (() => {
 })();
 let cachedFlights = null;
 
-async function getJson(endpoint) {
-  try {
-    const res = await fetch(`${API_BASE_URL}${endpoint}`);
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
+async function getJson(endpoint, retries = 1) {
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`);
+      if (res.ok) return await res.json();
+      if ((res.status === 502 || res.status === 503) && attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        continue;
+      }
+      return null;
+    } catch {
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        continue;
+      }
+      return null;
+    }
   }
+  return null;
 }
 
 export function getAirportsSync() {

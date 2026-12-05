@@ -1,3 +1,6 @@
-# Local trusted HTTPS certificates (never commit machine-specific keys)
-certs/
+# Environment secrets and certificates
 *.pem
+.env
+Server/.env
+client/.env
+Admin/.env

@@ -5,7 +5,7 @@ export default function RecentFlightsCard({ flights, loading }) {
   const active = flights
     .filter((f) => {
       const s = String(f.status || '').toLowerCase()
-      return s !== 'completed' && s !== 'cancelled'
+      return s !== 'completed' && s !== 'landed' && s !== 'cancelled'
     })
     .slice(0, 5)
 

@@ -21,6 +21,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final GoogleUserRepository googleUserRepository;
     private final PasswordEncoder passwordEncoder;
+    private volatile Map<String, Object> cachedUsersSummary;
 
     public AuthService(UserRepository userRepository,
                        GoogleUserRepository googleUserRepository,
@@ -31,37 +32,48 @@ public class AuthService {
     }
 
     public Map<String, Object> getAllUsersSummary() {
-        List<Map<String, Object>> regularUsers = userRepository
-                .findAll().stream()
-                .map(u -> Map.<String, Object>of(
-                        "id", u.getId(),
-                        "fullName", u.getFullName() != null
-                                ? u.getFullName() : "",
-                        "email", u.getEmail() != null ? u.getEmail() : "",
-                        "createdAt", u.getCreatedAt() != null
-                                ? u.getCreatedAt().toString() : "",
-                        "type", "Standard"
-                ))
-                .toList();
+        Map<String, Object> current = cachedUsersSummary;
+        if (current != null) return current;
 
-        List<Map<String, Object>> googleUsers = googleUserRepository
-                .findAll().stream()
-                .map(g -> Map.<String, Object>of(
-                        "id", g.getId(),
-                        "fullName", g.getName() != null ? g.getName() : "",
-                        "email", g.getEmail() != null ? g.getEmail() : "",
-                        "picture", g.getPicture() != null ? g.getPicture() : "",
-                        "lastLogin", g.getLastLogin() != null
-                                ? g.getLastLogin().toString() : "",
-                        "type", "Google"
-                ))
-                .toList();
+        synchronized (this) {
+            if (cachedUsersSummary != null) return cachedUsersSummary;
+            List<Map<String, Object>> regularUsers = userRepository
+                    .findAll().stream()
+                    .map(u -> Map.<String, Object>of(
+                            "id", u.getId(),
+                            "fullName", u.getFullName() != null
+                                    ? u.getFullName() : "",
+                            "email", u.getEmail() != null ? u.getEmail() : "",
+                            "createdAt", u.getCreatedAt() != null
+                                    ? u.getCreatedAt().toString() : "",
+                            "type", "Standard"
+                    ))
+                    .toList();
 
-        return Map.of(
-                "totalUsers", regularUsers.size() + googleUsers.size(),
-                "standardUsers", regularUsers,
-                "googleUsers", googleUsers
-        );
+            List<Map<String, Object>> googleUsers = googleUserRepository
+                    .findAll().stream()
+                    .map(g -> Map.<String, Object>of(
+                            "id", g.getId(),
+                            "fullName", g.getName() != null ? g.getName() : "",
+                            "email", g.getEmail() != null ? g.getEmail() : "",
+                            "picture", g.getPicture() != null ? g.getPicture() : "",
+                            "lastLogin", g.getLastLogin() != null
+                                    ? g.getLastLogin().toString() : "",
+                            "type", "Google"
+                    ))
+                    .toList();
+
+            cachedUsersSummary = Map.of(
+                    "totalUsers", regularUsers.size() + googleUsers.size(),
+                    "standardUsers", regularUsers,
+                    "googleUsers", googleUsers
+            );
+            return cachedUsersSummary;
+        }
+    }
+
+    public void invalidateUsersCache() {
+        cachedUsersSummary = null;
     }
 
     public boolean emailExists(String email) {
@@ -71,9 +83,11 @@ public class AuthService {
     public User registerUser(RegisterRequest req) {
         String email = req.email().trim().toLowerCase();
         String hashedPassword = passwordEncoder.encode(req.password());
-        return userRepository.save(
+        User saved = userRepository.save(
             new User(req.fullName().trim(), email, hashedPassword)
         );
+        invalidateUsersCache();
+        return saved;
     }
 
     public Optional<User> findUserByEmail(String email) {
@@ -105,7 +119,9 @@ public class AuthService {
                 })
                 .orElseGet(() -> new GoogleUser(name, email, req.picture()));
 
-        return googleUserRepository.save(user);
+        GoogleUser saved = googleUserRepository.save(user);
+        invalidateUsersCache();
+        return saved;
     }
 
     public AuthResponse updateProfile(UpdateProfileRequest req) {
@@ -128,6 +144,7 @@ public class AuthService {
             }
             applyStandardProfileFields(user, req);
             User saved = userRepository.save(user);
+            invalidateUsersCache();
             return new AuthResponse(
                 true,
                 "Profile updated.",
@@ -151,6 +168,7 @@ public class AuthService {
             }
             applyGoogleProfileFields(user, req);
             GoogleUser saved = googleUserRepository.save(user);
+            invalidateUsersCache();
             return new AuthResponse(
                 true,
                 "Profile updated.",

@@ -1,65 +1,67 @@
-import { useEffect, useState } from 'react'
-import DashboardStats
-  from '../Components/LocalComp/DashboardComp/DashboardStats.jsx'
-import FlightStatusOverview
-  from '../Components/LocalComp/DashboardComp/FlightStatusOverview.jsx'
-import QuickActionsPanel
-  from '../Components/LocalComp/DashboardComp/QuickActionsPanel.jsx'
-import RecentBookingsCard
-  from '../Components/LocalComp/DashboardComp/RecentBookingsCard.jsx'
-import RecentFlightsCard
-  from '../Components/LocalComp/DashboardComp/RecentFlightsCard.jsx'
+import { useCallback, useEffect, useState } from 'react'
+import DashboardStats from '../Components/LocalComp/DashboardComp/DashboardStats.jsx'
+import FlightStatusOverview from '../Components/LocalComp/DashboardComp/FlightStatusOverview.jsx'
+import QuickActionsPanel from '../Components/LocalComp/DashboardComp/QuickActionsPanel.jsx'
+import RecentBookingsCard from '../Components/LocalComp/DashboardComp/RecentBookingsCard.jsx'
+import RecentFlightsCard from '../Components/LocalComp/DashboardComp/RecentFlightsCard.jsx'
 import '../Components/LocalComp/DashboardComp/Dashboard.css'
-import { requestJson } from '../services/index.js'
+import {
+  fetchAdminBookings,
+  fetchAdminFlights,
+  fetchAdminTickets,
+  fetchAdminUsers,
+  getAdminBookingsSync,
+  getAdminFlightsSync,
+  getAdminTicketsSync,
+  getAdminUsersSync,
+} from '../services/index.js'
 
-const INITIAL_DATA = {
-  online: true,
-  flights: [],
-  bookings: [],
-  totalUsers: 0,
-  tickets: [],
+function readSnapshot() {
+  return {
+    online: true,
+    flights: getAdminFlightsSync(),
+    bookings: getAdminBookingsSync(),
+    totalUsers: getAdminUsersSync().totalUsers || 0,
+    tickets: getAdminTicketsSync(),
+  }
 }
 
 async function fetchDashboardData() {
   const [fRes, bRes, uRes, tRes] = await Promise.all([
-    requestJson('/admin/flights'),
-    requestJson('/admin/bookings'),
-    requestJson('/auth/users'),
-    requestJson('/support/tickets'),
+    fetchAdminFlights(),
+    fetchAdminBookings(),
+    fetchAdminUsers(),
+    fetchAdminTickets(),
   ])
 
-  const online = [fRes, bRes, uRes, tRes].some((r) => !r.networkError && r.ok)
+  const online = [fRes, bRes, uRes, tRes].some((r) => r.success)
   return {
     online,
-    flights: Array.isArray(fRes.data) ? fRes.data : [],
-    bookings: Array.isArray(bRes.data) ? bRes.data : [],
+    flights: fRes.flights || [],
+    bookings: bRes.bookings || [],
     totalUsers: uRes.data?.totalUsers || 0,
-    tickets: Array.isArray(tRes.data?.tickets) ? tRes.data.tickets : [],
+    tickets: tRes.tickets || [],
   }
 }
 
 export default function AdminDashboardPage() {
-  const [data, setData] = useState(INITIAL_DATA)
-  const [loading, setLoading] = useState(true)
+  const [data, setData] = useState(readSnapshot)
+  const [loading, setLoading] = useState(() => getAdminFlightsSync().length === 0)
 
-  useEffect(() => {
-    let cancelled = false
-    fetchDashboardData().then((next) => {
-      if (!cancelled) {
-        setData(next)
-        setLoading(false)
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const handleRefresh = async () => {
-    setLoading(true)
+  const syncDashboard = useCallback(async () => {
     const next = await fetchDashboardData()
     setData(next)
     setLoading(false)
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(syncDashboard, 0)
+    return () => clearTimeout(timer)
+  }, [syncDashboard])
+
+  const handleRefresh = () => {
+    setLoading(true)
+    syncDashboard()
   }
 
   return (

@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import MyBookingsExplore from '../components/LocalComp/MyBookingsComp/MyBookingsExplore';
 import MyBookingsFilters from '../components/LocalComp/MyBookingsComp/MyBookingsFilters';
 import MyBookingsHeader from '../components/LocalComp/MyBookingsComp/MyBookingsHeader';
 import MyBookingsTickets from '../components/LocalComp/MyBookingsComp/MyBookingsTickets';
 import { useAuth } from '../context/useAuth';
-import { fetchBookings, getBookings } from '../services/bookingApi';
+import {
+  confirmStripeBooking,
+  fetchBookings,
+  getBookings,
+  getPendingStripeBooking,
+} from '../services/bookingApi';
 
 function matchesSearch(booking, query) {
   const fields = [
@@ -24,13 +29,55 @@ function matchesSearch(booking, query) {
 export default function MyBookingsPage() {
   const { currentUser, isLoggedIn, openAuth, closeAuth } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [remoteState, setRemoteState] = useState(null);
+  const [stripeError, setStripeError] = useState('');
+
+  const stripeSessionId = searchParams.get('stripe_session_id');
+  const isConfirmingStripe = Boolean(stripeSessionId && currentUser?.email);
+  const confirmingPreview = useMemo(
+    () => (isConfirmingStripe ? getPendingStripeBooking() : null),
+    [isConfirmingStripe],
+  );
 
   useEffect(() => {
     const email = currentUser?.email;
-    if (!email) return undefined;
+    if (!stripeSessionId || !email) return undefined;
+    let active = true;
+
+    confirmStripeBooking(stripeSessionId)
+      .then((confirmed) => {
+        if (!active) return;
+        setStripeError('');
+        if (confirmed) {
+          setRemoteState((prev) => {
+            const existing =
+              prev?.email === email ? prev.items || [] : getBookings(email);
+            const merged = [
+              confirmed,
+              ...existing.filter((item) => item.pnr !== confirmed.pnr),
+            ];
+            return { email, items: merged };
+          });
+        }
+        setSearchParams({}, { replace: true });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setStripeError(err?.message || 'Unable to confirm Stripe payment.');
+        setSearchParams({}, { replace: true });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [stripeSessionId, currentUser?.email, setSearchParams]);
+
+  useEffect(() => {
+    const email = currentUser?.email;
+    if (!email || stripeSessionId) return undefined;
     let active = true;
     let lastSyncAt = Date.now();
 
@@ -52,7 +99,7 @@ export default function MyBookingsPage() {
       active = false;
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [currentUser?.email]);
+  }, [currentUser?.email, stripeSessionId]);
 
   const bookings = useMemo(() => {
     const email = currentUser?.email;
@@ -61,6 +108,10 @@ export default function MyBookingsPage() {
       ? remoteState.items || []
       : getBookings(email);
   }, [remoteState, currentUser?.email]);
+
+  const isLoadingInitial = Boolean(
+    currentUser?.email && remoteState?.email !== currentUser.email && bookings.length === 0,
+  );
 
   useEffect(() => {
     if (isLoggedIn) return;
@@ -90,7 +141,30 @@ export default function MyBookingsPage() {
           onStatusChange={setStatusFilter}
         />
       </MyBookingsHeader>
-      <MyBookingsTickets bookings={filteredBookings} />
+      {stripeError && (
+        <p
+          role="alert"
+          style={{
+            maxWidth: '1120px',
+            margin: '1rem auto 0',
+            padding: '0.85rem 1.2rem',
+            borderRadius: '12px',
+            background: '#fff3f2',
+            border: '1px solid #f4c7c3',
+            color: '#b42318',
+            fontWeight: 600,
+            textAlign: 'center',
+          }}
+        >
+          {stripeError}
+        </p>
+      )}
+      <MyBookingsTickets
+        bookings={filteredBookings}
+        isConfirming={isConfirmingStripe}
+        confirmingPreview={confirmingPreview}
+        isLoading={isLoadingInitial}
+      />
       <MyBookingsExplore upcomingBookings={upcomingBookings} />
     </div>
   );

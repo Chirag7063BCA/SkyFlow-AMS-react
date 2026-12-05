@@ -6,6 +6,7 @@ const API_BASE_URL =
     ? '/api'
     : `http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8080/api`);
 const STORAGE_KEY = 'skyflow_bookings';
+const PENDING_STRIPE_KEY = 'skyflow_pending_stripe_booking';
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
@@ -133,98 +134,48 @@ function formatDate(value) {
   });
 }
 
-export async function saveBooking({ flight, departureDate, travellers, contact, totalAmount, userEmail }) {
+function buildBookingPayload({ flight, departureDate, travellers, contact, totalAmount, currency, userEmail }) {
   const main = travellers[0] || {};
   const fullName = `${main.firstName || ''} ${main.lastName || ''}`.trim();
   const cleanEmail = normalizeEmail(userEmail || contact?.email);
+  const seatCount = Array.isArray(travellers) && travellers.length > 0 ? travellers.length : 1;
 
-  const localBooking = {
+  return {
     pnr: `SF${Math.floor(1000 + Math.random() * 9000)}`,
     userEmail: cleanEmail,
     flightId: flight.id || null,
-    status: 'upcoming',
-    badge: 'CONFIRMED ✔',
-    badgeTone: 'green',
-    travelClass: flight.cabinClass || 'Economy',
-    origin: {
-      code: flight.fromAirportCode || 'DEL',
-      city: flight.originCity || 'Origin',
-      airport: flight.originAirport || flight.originCity || '',
-    },
-    destination: {
-      code: flight.toAirportCode || 'BOM',
-      city: flight.destinationCity || 'Destination',
-      airport: flight.destinationAirport || flight.destinationCity || '',
-    },
-    date: formatDate(departureDate),
-    time: flight.departureTime || 'Scheduled',
     flightNumber: flight.flightNumber || 'SF 101',
     airline: flight.airline || 'SkyFlow Air',
+    originCode: flight.fromAirportCode || 'DEL',
+    originCity: flight.originCity || 'Origin',
+    originAirport: flight.originAirport || flight.originCity || '',
+    destinationCode: flight.toAirportCode || 'BOM',
+    destinationCity: flight.destinationCity || 'Destination',
+    destinationAirport: flight.destinationAirport || flight.destinationCity || '',
+    date: formatDate(departureDate),
+    time: flight.departureTime || 'Scheduled',
+    travelClass: flight.cabinClass || 'Economy',
     seat: '',
+    seatCount,
     passenger: fullName || 'Guest Traveller',
-    travelDocument: {
-      type: main.identityType || '',
-      number: main.identityNumber || '',
-    },
-    travellers,
-    contact,
+    documentType: main.identityType || '',
+    documentNumber: main.identityNumber || '',
+    travellersJson: JSON.stringify(travellers || []),
+    contactJson: JSON.stringify(contact || {}),
     totalAmount,
-    currency: flight.currency || 'INR',
+    currency: currency || flight.currency || 'INR',
   };
+}
 
-  const seatCount = Array.isArray(travellers) && travellers.length > 0 ? travellers.length : 1;
-  let savedBooking = null;
-  let errorMessage = '';
-
-  try {
-    const res = await fetch(`${API_BASE_URL}/bookings`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        pnr: localBooking.pnr,
-        userEmail: localBooking.userEmail,
-        flightId: localBooking.flightId,
-        flightNumber: localBooking.flightNumber,
-        airline: localBooking.airline,
-        originCode: localBooking.origin.code,
-        originCity: localBooking.origin.city,
-        originAirport: localBooking.origin.airport,
-        destinationCode: localBooking.destination.code,
-        destinationCity: localBooking.destination.city,
-        destinationAirport: localBooking.destination.airport,
-        date: localBooking.date,
-        time: localBooking.time,
-        travelClass: localBooking.travelClass,
-        seat: localBooking.seat,
-        seatCount,
-        passenger: localBooking.passenger,
-        documentType: localBooking.travelDocument.type,
-        documentNumber: localBooking.travelDocument.number,
-        travellersJson: JSON.stringify(travellers || []),
-        contactJson: JSON.stringify(contact || {}),
-        totalAmount,
-        currency: localBooking.currency,
-      }),
-    });
-    const serverData = await res.json().catch(() => null);
-    if (res.ok && serverData) {
-      savedBooking = hydrateBooking(serverData);
-    } else {
-      errorMessage = serverData?.message || 'Unable to confirm booking. Please try again.';
-    }
-  } catch {
-    errorMessage = 'Cannot connect to SkyFlow server to confirm booking.';
-  }
-
-  if (!savedBooking) {
-    throw new Error(errorMessage || 'Unable to confirm booking.');
-  }
+function finalizeSavedBooking(serverData, fallbackPayload) {
+  const savedBooking = hydrateBooking(serverData);
+  if (!savedBooking) return null;
 
   decrementCachedFlightSeats(
-    savedBooking.flightId ?? localBooking.flightId,
+    savedBooking.flightId ?? fallbackPayload?.flightId,
     savedBooking.flightNumber,
     savedBooking.travelClass,
-    seatCount,
+    fallbackPayload?.seatCount || savedBooking.travellers?.length || 1,
   );
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('skyflow:booking-created'));
@@ -235,6 +186,115 @@ export async function saveBooking({ flight, departureDate, travellers, contact, 
     ...readSavedBookings().filter((b) => b.pnr !== savedBooking.pnr),
   ];
   localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  return savedBooking;
+}
+
+export async function getPaymentConfig() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/payments/config`);
+    if (!res.ok) return { enabled: false, provider: 'stripe', mode: 'unconfigured' };
+    return await res.json();
+  } catch {
+    return { enabled: false, provider: 'stripe', mode: 'unconfigured' };
+  }
+}
+
+export async function startStripeCheckout(bookingParams) {
+  const payload = buildBookingPayload(bookingParams);
+  sessionStorage.setItem(PENDING_STRIPE_KEY, JSON.stringify(payload));
+
+  let data = null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/payments/create-checkout-session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        booking: payload,
+        origin: window.location.origin,
+      }),
+    });
+    data = await res.json().catch(() => null);
+    if (!res.ok || !data?.url) {
+      throw new Error(data?.message || 'Unable to start Stripe Checkout.');
+    }
+    return data;
+  } catch (err) {
+    if (err instanceof Error && data?.message) throw err;
+    throw new Error(err?.message || 'Cannot connect to SkyFlow payment server.');
+  }
+}
+
+const inflightStripeConfirms = new Map();
+const confirmedStripeBookings = new Map();
+
+export function getPendingStripeBooking() {
+  try {
+    return parseJsonSafe(sessionStorage.getItem(PENDING_STRIPE_KEY), null);
+  } catch {
+    return null;
+  }
+}
+
+export async function confirmStripeBooking(sessionId) {
+  const cleanId = String(sessionId || '').trim();
+  if (!cleanId) throw new Error('Stripe session ID is required.');
+  if (confirmedStripeBookings.has(cleanId)) {
+    return confirmedStripeBookings.get(cleanId);
+  }
+  if (inflightStripeConfirms.has(cleanId)) {
+    return inflightStripeConfirms.get(cleanId);
+  }
+
+  const promise = (async () => {
+    const fallback = getPendingStripeBooking();
+
+    const res = await fetch(`${API_BASE_URL}/payments/confirm-session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: cleanId, booking: fallback }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.booking) {
+      throw new Error(data?.message || 'Unable to verify Stripe payment.');
+    }
+
+    sessionStorage.removeItem(PENDING_STRIPE_KEY);
+    const saved = finalizeSavedBooking(data.booking, fallback);
+    if (saved) confirmedStripeBookings.set(cleanId, saved);
+    return saved;
+  })().finally(() => {
+    inflightStripeConfirms.delete(cleanId);
+  });
+
+  inflightStripeConfirms.set(cleanId, promise);
+  return promise;
+}
+
+export async function saveBooking(bookingParams) {
+  const payload = buildBookingPayload(bookingParams);
+  let serverData = null;
+  let errorMessage = '';
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/bookings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const parsed = await res.json().catch(() => null);
+    if (res.ok && parsed) {
+      serverData = parsed;
+    } else {
+      errorMessage = parsed?.message || 'Unable to confirm booking. Please try again.';
+    }
+  } catch {
+    errorMessage = 'Cannot connect to SkyFlow server to confirm booking.';
+  }
+
+  const savedBooking = finalizeSavedBooking(serverData, payload);
+  if (!savedBooking) {
+    throw new Error(errorMessage || 'Unable to confirm booking.');
+  }
   return savedBooking;
 }
 

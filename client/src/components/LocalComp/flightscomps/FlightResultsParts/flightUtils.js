@@ -76,12 +76,22 @@ export const getFlightSourceCurrency = (flight) =>
 export const toUsdAmount = (amount, sourceCurrency = 'USD') =>
   sourceCurrency === 'INR' ? amount / currencies.INR.rate : amount;
 
-export const formatFlightPrice = (amount, targetCurrency, sourceCurrency = 'USD') => {
-  const converted = Math.round(
-    toUsdAmount(amount, sourceCurrency) * targetCurrency.rate,
-  );
+export const convertFlightPrice = (amount, targetCurrency, sourceCurrency = 'USD') =>
+  Math.round(toUsdAmount(amount, sourceCurrency) * targetCurrency.rate);
+
+export const formatCurrencyValue = (amount, targetCurrency) => {
   const locale = targetCurrency.symbol === '₹' ? 'en-IN' : undefined;
-  return `${targetCurrency.symbol}${converted.toLocaleString(locale)}`;
+  return `${targetCurrency.symbol}${Math.round(amount).toLocaleString(locale)}`;
+};
+
+export const formatFlightPrice = (amount, targetCurrency, sourceCurrency = 'USD') =>
+  formatCurrencyValue(convertFlightPrice(amount, targetCurrency, sourceCurrency), targetCurrency);
+
+export const calculateFareBreakdown = (fareAmount = 0, travellerCount = 1) => {
+  const count = Math.max(1, Number(travellerCount) || 1);
+  const totalAmount = (Number(fareAmount) || 0) * count;
+  const taxesAmount = Math.round(totalAmount * 0.12);
+  return { count, totalAmount, taxesAmount, baseAmount: totalAmount - taxesAmount };
 };
 
 export const toLocalIsoDate = (raw) => {

@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { useAuth } from '../../../../context/useAuth';
 import FlightBP from '../FlightBookingProcessComp/FlightBP';
 import {
-  formatFlightPrice,
+  convertFlightPrice,
+  formatCurrencyValue,
   getCabinInfo,
   getFlightSourceCurrency,
   getStopCount,
@@ -24,7 +25,7 @@ const formatFlightDate = (raw) => {
   });
 };
 
-export default function FlightCard({ flight, index, currency, search }) {
+export default function FlightCard({ flight, index, currency, currencyCode = 'INR', search }) {
   const { isLoggedIn, openAuth } = useAuth();
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const closeBooking = useCallback(() => setIsBookingOpen(false), []);
@@ -63,11 +64,12 @@ export default function FlightCard({ flight, index, currency, search }) {
     }
     setIsBookingOpen(true);
   };
-  const formattedPrice = formatFlightPrice(
+  const unitFare = convertFlightPrice(
     cabinInfo.fare,
     currency,
     sourceCurrency,
   );
+  const formattedPrice = formatCurrencyValue(unitFare, currency);
   const displayDate = formatFlightDate(
     flight.departureDate || search?.departureDate,
   );
@@ -145,10 +147,8 @@ export default function FlightCard({ flight, index, currency, search }) {
           departureDate={search?.departureDate || flight.departureDate}
           travellerCount={travellerCount}
           priceLabel={formattedPrice}
-          fareAmount={cabinInfo.fare}
-          formatFare={(amount) =>
-            formatFlightPrice(amount, currency, sourceCurrency)
-          }
+          fareAmount={unitFare}
+          currencyCode={currencyCode}
           onClose={closeBooking}
         />
       )}

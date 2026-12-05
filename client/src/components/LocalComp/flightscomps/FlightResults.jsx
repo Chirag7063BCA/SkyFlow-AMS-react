@@ -162,6 +162,7 @@ export default function FlightResults({ flights = [], search, adContent = null }
                     flight={flight}
                     index={index}
                     currency={currency}
+                    currencyCode={currencyCode}
                     search={search}
                   />
                 ))}

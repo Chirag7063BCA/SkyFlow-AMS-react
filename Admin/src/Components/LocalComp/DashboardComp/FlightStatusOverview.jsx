@@ -3,6 +3,7 @@ const STATUS_LIST = [
   'On Time',
   'Boarding',
   'Delayed',
+  'Landed',
   'Completed',
   'Cancelled',
 ]

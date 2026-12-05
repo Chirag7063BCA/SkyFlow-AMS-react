@@ -1,131 +1,57 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { fetchAdminUsers, getAdminUsersSync, hasAdminUsersCache } from '../services/index.js'
 import './AdminUsersPage.css'
 
 function formatDate(dateStr) {
   if (!dateStr) return '—'
-  try {
-    const d = new Date(dateStr)
-    if (isNaN(d.getTime())) return dateStr
-    return d.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    })
-  } catch {
-    return dateStr
-  }
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return dateStr
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 export default function AdminUsersPage() {
-  const [usersData, setUsersData] = useState({
-    totalUsers: 0,
-    standardUsers: [],
-    googleUsers: [],
-  })
-  const [isLoading, setIsLoading] = useState(true)
+  const [usersData, setUsersData] = useState(getAdminUsersSync)
+  const [isLoading, setIsLoading] = useState(() => !hasAdminUsersCache())
   const [error, setError] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [filterType, setFilterType] = useState('ALL')
 
-  const fetchUsers = useCallback(async () => {
+  const loadUsers = useCallback(async () => {
     setError('')
-    try {
-      let res = await fetch('/api/auth/users').catch(() => null)
-      let data = null
-      if (res && res.ok) {
-        data = await res.json()
-      } else {
-        res = await fetch('http://localhost:8080/api/auth/users')
-        if (!res.ok) {
-          throw new Error(`Failed to load users (HTTP ${res.status})`)
-        }
-        data = await res.json()
-      }
-      setUsersData({
-        totalUsers: data.totalUsers || 0,
-        standardUsers: data.standardUsers || [],
-        googleUsers: data.googleUsers || [],
-      })
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to connect to server.',
-      )
-    } finally {
-      setIsLoading(false)
-    }
+    const res = await fetchAdminUsers()
+    setUsersData(res.data)
+    if (!res.success && res.message) setError(res.message)
+    setIsLoading(false)
   }, [])
 
   useEffect(() => {
-    let ignore = false
-    const load = async () => {
-      try {
-        let res = await fetch('/api/auth/users').catch(() => null)
-        let data = null
-        if (res && res.ok) {
-          data = await res.json()
-        } else {
-          res = await fetch('http://localhost:8080/api/auth/users')
-          if (!res.ok) {
-            throw new Error(`Failed to load users (HTTP ${res.status})`)
-          }
-          data = await res.json()
-        }
-        if (!ignore) {
-          setUsersData({
-            totalUsers: data.totalUsers || 0,
-            standardUsers: data.standardUsers || [],
-            googleUsers: data.googleUsers || [],
-          })
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError(
-            err instanceof Error ? err.message : 'Unable to connect.',
-          )
-        }
-      } finally {
-        if (!ignore) {
-          setIsLoading(false)
-        }
-      }
-    }
-    load()
-    return () => {
-      ignore = true
-    }
-  }, [])
+    const timer = setTimeout(loadUsers, 0)
+    return () => clearTimeout(timer)
+  }, [loadUsers])
 
   const handleRefresh = () => {
     setIsLoading(true)
-    fetchUsers()
+    loadUsers()
   }
 
-  const allUsersList = useMemo(() => {
-    const std = usersData.standardUsers.map((u) => ({
-      ...u,
-      displayDate: u.createdAt,
-    }))
-    const goog = usersData.googleUsers.map((g) => ({
-      ...g,
-      displayDate: g.lastLogin,
-    }))
-    return [...std, ...goog]
-  }, [usersData])
+  const allUsersList = useMemo(
+    () => [
+      ...usersData.standardUsers.map((u) => ({ ...u, displayDate: u.createdAt })),
+      ...usersData.googleUsers.map((g) => ({ ...g, displayDate: g.lastLogin })),
+    ],
+    [usersData],
+  )
 
   const filteredUsers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
     return allUsersList.filter((user) => {
-      const matchesType =
-        filterType === 'ALL' ||
-        (filterType === 'STANDARD' && user.type === 'Standard') ||
-        (filterType === 'GOOGLE' && user.type === 'Google')
-
-      if (!matchesType) return false
+      if (filterType === 'STANDARD' && user.type !== 'Standard') return false
+      if (filterType === 'GOOGLE' && user.type !== 'Google') return false
       if (!query) return true
-
-      const nameMatch = user.fullName?.toLowerCase().includes(query)
-      const emailMatch = user.email?.toLowerCase().includes(query)
-      return Boolean(nameMatch || emailMatch)
+      return Boolean(
+        user.fullName?.toLowerCase().includes(query) ||
+          user.email?.toLowerCase().includes(query),
+      )
     })
   }, [allUsersList, searchQuery, filterType])
 
@@ -134,29 +60,21 @@ export default function AdminUsersPage() {
       <header className="users-header">
         <span className="admin-page__eyebrow">SKYFLOW ADMIN / USERS</span>
         <h1>Users</h1>
-        <p>
-          View and monitor all registered accounts and authentication providers.
-        </p>
+        <p>View and monitor all registered accounts and authentication providers.</p>
       </header>
 
       <section className="users-stats" aria-label="User statistics">
         <div className="users-stat-card">
           <span className="users-stat-card__label">Total Accounts</span>
-          <span className="users-stat-card__value">
-            {usersData.totalUsers}
-          </span>
+          <span className="users-stat-card__value">{usersData.totalUsers}</span>
         </div>
         <div className="users-stat-card">
           <span className="users-stat-card__label">Standard (Email)</span>
-          <span className="users-stat-card__value">
-            {usersData.standardUsers.length}
-          </span>
+          <span className="users-stat-card__value">{usersData.standardUsers.length}</span>
         </div>
         <div className="users-stat-card">
           <span className="users-stat-card__label">Google OAuth</span>
-          <span className="users-stat-card__value">
-            {usersData.googleUsers.length}
-          </span>
+          <span className="users-stat-card__value">{usersData.googleUsers.length}</span>
         </div>
       </section>
 
@@ -171,33 +89,20 @@ export default function AdminUsersPage() {
           />
 
           <div className="users-filter-group">
-            <button
-              type="button"
-              className={`users-filter-btn ${
-                filterType === 'ALL' ? 'active' : ''
-              }`}
-              onClick={() => setFilterType('ALL')}
-            >
-              All ({allUsersList.length})
-            </button>
-            <button
-              type="button"
-              className={`users-filter-btn ${
-                filterType === 'STANDARD' ? 'active' : ''
-              }`}
-              onClick={() => setFilterType('STANDARD')}
-            >
-              Standard ({usersData.standardUsers.length})
-            </button>
-            <button
-              type="button"
-              className={`users-filter-btn ${
-                filterType === 'GOOGLE' ? 'active' : ''
-              }`}
-              onClick={() => setFilterType('GOOGLE')}
-            >
-              Google ({usersData.googleUsers.length})
-            </button>
+            {[
+              { id: 'ALL', label: `All (${allUsersList.length})` },
+              { id: 'STANDARD', label: `Standard (${usersData.standardUsers.length})` },
+              { id: 'GOOGLE', label: `Google (${usersData.googleUsers.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`users-filter-btn ${filterType === tab.id ? 'active' : ''}`}
+                onClick={() => setFilterType(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
           <button
@@ -213,11 +118,7 @@ export default function AdminUsersPage() {
         {error && (
           <div className="users-error-box" role="alert">
             <span>{error}</span>
-            <button
-              type="button"
-              className="users-refresh-btn"
-              onClick={handleRefresh}
-            >
+            <button type="button" className="users-refresh-btn" onClick={handleRefresh}>
               Try Again
             </button>
           </div>
@@ -249,22 +150,16 @@ export default function AdminUsersPage() {
                               referrerPolicy="no-referrer"
                             />
                           ) : (
-                            <span className="user-avatar-initials">
-                              {initial}
-                            </span>
+                            <span className="user-avatar-initials">{initial}</span>
                           )}
-                          <span className="user-name">
-                            {u.fullName || 'Unnamed User'}
-                          </span>
+                          <span className="user-name">{u.fullName || 'Unnamed User'}</span>
                         </div>
                       </td>
                       <td>{u.email}</td>
                       <td>
                         <span
                           className={`badge ${
-                            u.type === 'Google'
-                              ? 'badge--google'
-                              : 'badge--standard'
+                            u.type === 'Google' ? 'badge--google' : 'badge--standard'
                           }`}
                         >
                           {u.type === 'Google' ? 'Google' : 'Standard'}
@@ -277,9 +172,7 @@ export default function AdminUsersPage() {
               ) : (
                 <tr>
                   <td colSpan={4} className="users-state-box">
-                    {isLoading
-                      ? 'Fetching users from database…'
-                      : 'No users found matching your filter.'}
+                    {isLoading ? 'Fetching users from database…' : 'No users found matching your filter.'}
                   </td>
                 </tr>
               )}

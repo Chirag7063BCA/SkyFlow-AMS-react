@@ -7,21 +7,23 @@ import './MyBookingsCompStyles/MyBookingsTickets.css';
 function TicketCard({
   booking,
   isPrinting = false,
+  isPending = false,
   onView,
   onPrint,
   viewLabel = 'View Ticket',
 }) {
   const passenger = booking.passenger || 'Guest Traveller';
-  const travelDocument = getBookingDocument(booking);
+  const travelDocument = isPending ? null : getBookingDocument(booking);
   const hasMultipleTravellers =
-    Array.isArray(booking.travellers) && booking.travellers.length > 1;
+    !isPending && Array.isArray(booking.travellers) && booking.travellers.length > 1;
 
   return (
     <article
       className={`mb-ticket-card ${isPrinting ? 'is-printing' : ''}`}
       data-status={booking.status}
-      role="group"
-      aria-label={`Boarding pass ${booking.pnr}`}
+      role={isPending ? 'status' : 'group'}
+      aria-live={isPending ? 'polite' : undefined}
+      aria-label={isPending ? 'Confirming your flight booking' : `Boarding pass ${booking.pnr}`}
     >
       <div className="mb-bp-strip" aria-hidden="true">
         <span className="mb-bp-globe">◎</span>
@@ -34,7 +36,7 @@ function TicketCard({
           <div className="mb-bp-label">
             <span>PASSENGER</span>
             <b>{passenger}</b>
-            <small className="mb-bp-id">PNR: {booking.pnr}</small>
+            <small className="mb-bp-id">{isPending ? 'Issuing PNR...' : `PNR: ${booking.pnr}`}</small>
           </div>
           <div className="mb-bp-city-title">
             <h2>{booking.destination.city}</h2>
@@ -66,10 +68,12 @@ function TicketCard({
             <div className="mb-bp-label"><span>TIME</span><b>{booking.time}</b></div>
             <div className="mb-bp-label"><span>FLIGHT</span><b>{booking.flightNumber}</b></div>
             <div className="mb-bp-label"><span>SEAT</span><b>{booking.seat}</b></div>
-            <div className="mb-bp-label mb-bp-document">
-              <span>{travelDocument.label}</span>
-              <b>{travelDocument.value}</b>
-            </div>
+            {travelDocument && (
+              <div className="mb-bp-label mb-bp-document">
+                <span>{travelDocument.label}</span>
+                <b>{travelDocument.value}</b>
+              </div>
+            )}
             {viewLabel === 'Close' && hasMultipleTravellers && (
               <div className="mb-bp-label mb-bp-document">
                 <span>ALL TRAVELLERS</span>
@@ -93,24 +97,29 @@ function TicketCard({
           <div className="mb-bp-stamp" aria-hidden="true">
             <small>{booking.destination.code}</small>
             <span>✈</span>
-            <small>{booking.pnr}</small>
+            <small>{isPending ? 'WAIT' : booking.pnr}</small>
           </div>
         </div>
 
         <div className="mb-bp-footer">
-          <span className="mb-bp-wish">HAVE A NICE FLIGHT <span aria-hidden="true">✈</span></span>
-          <div className="mb-bp-actions">
-            <button
-              className={`mb-btn ${viewLabel === 'Close' ? 'outline' : 'primary'}`}
-              type="button"
-              onClick={onView}
-            >
-              {viewLabel}
-            </button>
-            <button className="mb-btn" type="button" onClick={onPrint}>
-              Print Ticket
-            </button>
-          </div>
+          <span className="mb-bp-wish">
+            {isPending ? 'FINALIZING YOUR BOOKING' : 'HAVE A NICE FLIGHT'}{' '}
+            <span aria-hidden="true">✈</span>
+          </span>
+          {!isPending && (
+            <div className="mb-bp-actions">
+              <button
+                className={`mb-btn ${viewLabel === 'Close' ? 'outline' : 'primary'}`}
+                type="button"
+                onClick={onView}
+              >
+                {viewLabel}
+              </button>
+              <button className="mb-btn" type="button" onClick={onPrint}>
+                Print Ticket
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -133,9 +142,13 @@ function TicketCard({
             <div className="mb-bp-stub-meta">
               <div className="mb-bp-label"><span>FLIGHT</span><b>{booking.flightNumber}</b></div>
               <div className="mb-bp-label"><span>DATE</span><b>{booking.date}</b></div>
-              <div className="mb-bp-label"><span>SEAT</span><b>{booking.seat}</b></div>
+              <div className="mb-bp-label"><span>SEAT</span><b>{isPending ? '...' : booking.seat}</b></div>
             </div>
-            <BoardingBarcode booking={booking} />
+            {isPending ? (
+              <div className="mb-bp-qr-box"><div className="mb-bp-qr" /></div>
+            ) : (
+              <BoardingBarcode booking={booking} />
+            )}
           </div>
         </div>
       </div>
@@ -143,7 +156,45 @@ function TicketCard({
   );
 }
 
-export default function MyBookingsTickets({ bookings }) {
+function ConfirmingTicketCard({ preview }) {
+  const originCity = preview?.originCity || 'Departure';
+  const destinationCity = preview?.destinationCity || 'Arrival';
+  return (
+    <TicketCard
+      isPending
+      booking={{
+        pnr: '',
+        status: 'upcoming',
+        badge: 'CONFIRMING...',
+        badgeTone: 'orange-text',
+        passenger: preview?.passenger || 'Confirming Passenger',
+        travelClass: preview?.travelClass || 'Economy',
+        airline: preview?.airline || 'SkyFlow Air',
+        flightNumber: preview?.flightNumber || 'SkyFlow',
+        date: preview?.date || 'Upcoming',
+        time: preview?.time || 'Scheduled',
+        seat: 'Assigning...',
+        origin: {
+          code: preview?.originCode || '---',
+          city: originCity,
+          airport: preview?.originAirport || originCity,
+        },
+        destination: {
+          code: preview?.destinationCode || '---',
+          city: destinationCity,
+          airport: preview?.destinationAirport || destinationCity,
+        },
+      }}
+    />
+  );
+}
+
+export default function MyBookingsTickets({
+  bookings,
+  isConfirming = false,
+  confirmingPreview = null,
+  isLoading = false,
+}) {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [printingTarget, setPrintingTarget] = useState(null);
 
@@ -177,8 +228,9 @@ export default function MyBookingsTickets({ bookings }) {
   return (
     <section className="mb-content-section" aria-label="Your bookings">
       <div className="my-bookings-content-inner">
-        {bookings.length > 0 ? (
+        {isConfirming || bookings.length > 0 ? (
           <div className="mb-tickets" id="bookings-list">
+            {isConfirming && <ConfirmingTicketCard preview={confirmingPreview} />}
             {bookings.map((booking) => (
               <TicketCard
                 key={booking.pnr}
@@ -188,6 +240,12 @@ export default function MyBookingsTickets({ bookings }) {
                 onPrint={() => printTicket(booking, 'grid')}
               />
             ))}
+          </div>
+        ) : isLoading ? (
+          <div className="mb-empty-state" role="status" aria-live="polite">
+            <div className="mb-empty-icon" aria-hidden="true">✈</div>
+            <h2>Loading your bookings...</h2>
+            <p>Fetching your tickets and flight details.</p>
           </div>
         ) : (
           <div className="mb-empty-state">

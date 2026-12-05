@@ -20,8 +20,8 @@ const idConfig = {
     inputMode: 'numeric',
     minLength: 12,
     maxLength: 12,
-    pattern: '[0-9]{12}',
-    title: 'Enter the 12-digit Aadhaar number',
+    pattern: '[2-9][0-9]{11}',
+    title: 'Enter a valid 12-digit Aadhaar number (cannot start with 0 or 1)',
   },
   passport: {
     label: 'Passport number',

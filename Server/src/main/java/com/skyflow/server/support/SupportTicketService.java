@@ -10,6 +10,7 @@ import java.util.Map;
 public class SupportTicketService {
 
     private final SupportTicketRepository ticketRepository;
+    private volatile Map<String, Object> cachedTicketsSummary;
 
     public SupportTicketService(SupportTicketRepository ticketRepository) {
         this.ticketRepository = ticketRepository;
@@ -24,14 +25,23 @@ public class SupportTicketService {
                 ? req.subject().trim()
                 : "General Inquiry";
 
-        return ticketRepository.save(
+        SupportTicket saved = ticketRepository.save(
             new SupportTicket(name, email, subject, req.message().trim())
         );
+        cachedTicketsSummary = null;
+        return saved;
     }
 
     public Map<String, Object> getAllTicketsSummary() {
-        var tickets = ticketRepository.findAllByOrderByCreatedAtDesc();
-        return Map.of("totalTickets", tickets.size(), "tickets", tickets);
+        Map<String, Object> current = cachedTicketsSummary;
+        if (current != null) return current;
+
+        synchronized (this) {
+            if (cachedTicketsSummary != null) return cachedTicketsSummary;
+            var tickets = List.copyOf(ticketRepository.findAllByOrderByCreatedAtDesc());
+            cachedTicketsSummary = Map.of("totalTickets", tickets.size(), "tickets", tickets);
+            return cachedTicketsSummary;
+        }
     }
 
     public List<SupportTicket> getTicketsByUser(String email) {

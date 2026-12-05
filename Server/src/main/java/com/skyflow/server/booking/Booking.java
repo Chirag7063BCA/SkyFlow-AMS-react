@@ -83,6 +83,9 @@ public class Booking {
     @Column(length = 10)
     private String currency;
 
+    @Column(name = "payment_ref", length = 120)
+    private String paymentRef;
+
     @Column(nullable = false, length = 30)
     private String status = "upcoming";
 
@@ -202,6 +205,9 @@ public class Booking {
 
     public String getCurrency() { return currency; }
     public void setCurrency(String currency) { this.currency = currency; }
+
+    public String getPaymentRef() { return paymentRef; }
+    public void setPaymentRef(String paymentRef) { this.paymentRef = paymentRef; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

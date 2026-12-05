@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../../context/useAuth';
-import { saveBooking } from '../../../../services/bookingApi';
+import {
+  getPaymentConfig,
+  saveBooking,
+  startStripeCheckout,
+} from '../../../../services/bookingApi';
+import { currencies, formatCurrencyValue } from '../FlightResultsParts/flightUtils';
+import { validateIdentityDocument } from '../../../../utils/identityValidation';
 import FlightDetailsStep from './FlightDetailsStep';
 import FareSummary from './FareSummary';
 import PaymentStep from './PaymentStep';
@@ -32,6 +38,7 @@ export default function FlightBP({
   travellerCount,
   priceLabel,
   fareAmount,
+  currencyCode,
   formatFare,
   onClose,
 }) {
@@ -41,8 +48,19 @@ export default function FlightBP({
   const [travellers, setTravellers] = useState([]);
   const [travellerError, setTravellerError] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const [stripeConfig, setStripeConfig] = useState({ enabled: false, mode: 'unconfigured' });
   const [bookingError, setBookingError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getPaymentConfig().then((cfg) => {
+      if (active) setStripeConfig(cfg);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [contact, setContact] = useState({
     countryCode: '+91',
     email: currentUser?.email || '',
@@ -52,7 +70,13 @@ export default function FlightBP({
   });
   const formRef = useRef(null);
   const bookingTravellerCount = Math.max(travellerCount, travellers.length);
-  const totalPriceLabel = formatFare(fareAmount * bookingTravellerCount);
+  const activeCurrency = currencies[currencyCode] || currencies.INR;
+  const formatAmount = useCallback(
+    (amount) => (formatFare ? formatFare(amount) : formatCurrencyValue(amount, activeCurrency)),
+    [formatFare, activeCurrency],
+  );
+  const safeFareAmount = Number(fareAmount) || 0;
+  const totalPriceLabel = formatAmount(safeFareAmount * bookingTravellerCount);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -98,6 +122,7 @@ export default function FlightBP({
         return { ...traveller, [name]: value };
       }),
     );
+    setTravellerError('');
   };
 
   const removeTraveller = (index) => {
@@ -124,6 +149,16 @@ export default function FlightBP({
         return;
       }
       if (!formRef.current?.reportValidity()) return;
+      for (let i = 0; i < travellers.length; i += 1) {
+        const check = validateIdentityDocument(
+          travellers[i].identityType,
+          travellers[i].identityNumber,
+        );
+        if (!check.valid) {
+          setTravellerError(`Adult ${i + 1}: ${check.message}`);
+          return;
+        }
+      }
     }
     setStep((current) => Math.min(current + 1, steps.length));
   };
@@ -137,18 +172,25 @@ export default function FlightBP({
     setIsSaving(true);
     setBookingError('');
     try {
-      const saved = await saveBooking({
+      const bookingParams = {
         flight,
         departureDate,
         travellers,
         contact,
-        totalAmount: fareAmount * bookingTravellerCount,
+        totalAmount: safeFareAmount * bookingTravellerCount,
+        currency: currencyCode || flight?.currency || 'INR',
         userEmail: currentUser?.email,
-      });
+      };
+      if (stripeConfig.enabled) {
+        const session = await startStripeCheckout(bookingParams);
+        window.location.href = session.url;
+        return;
+      }
+      const saved = await saveBooking(bookingParams);
       setConfirmedBooking(saved);
+      setIsSaving(false);
     } catch (error) {
       setBookingError(error?.message || 'Unable to confirm booking.');
-    } finally {
       setIsSaving(false);
     }
   };
@@ -220,9 +262,12 @@ export default function FlightBP({
             {step === 3 && (
               <PaymentStep
                 flight={flight}
+                departureDate={departureDate}
                 travellers={travellers}
                 contact={contact}
                 confirmedBooking={confirmedBooking}
+                fareAmount={safeFareAmount}
+                formatFare={formatAmount}
               />
             )}
 
@@ -267,7 +312,7 @@ export default function FlightBP({
                   disabled={isSaving}
                   onClick={handleSaveBooking}
                 >
-                  {isSaving ? 'Saving booking...' : 'Confirm booking'}
+                  {isSaving ? 'Processing...' : 'Pay now'}
                   <span aria-hidden="true">→</span>
                 </button>
               )}
@@ -279,6 +324,8 @@ export default function FlightBP({
             travellerCount={bookingTravellerCount}
             priceLabel={priceLabel}
             totalPriceLabel={totalPriceLabel}
+            fareAmount={safeFareAmount}
+            formatFare={formatAmount}
           />
         </div>
       </section>

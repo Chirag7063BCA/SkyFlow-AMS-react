@@ -3,6 +3,7 @@ import { AdminBookingsContext } from './useAdminBookings.js'
 import {
   fetchAdminBookings,
   fetchAdminCheckInLogs,
+  fetchAdminFlights,
   getAdminBookingsSync,
   scanTicketCheckIn,
   togglePassengerCheckIn,
@@ -52,8 +53,85 @@ function groupBookingsByFlight(bookings) {
   return Array.from(groups.values())
 }
 
+function mergeEndedFlights(historyFlights, bookedFlights) {
+  const result = []
+  const usedBookedKeys = new Set()
+  const bookedByFlightNum = new Map()
+
+  for (const b of bookedFlights) {
+    const num = String(b.flightNumber || '').trim().toUpperCase()
+    if (!bookedByFlightNum.has(num)) bookedByFlightNum.set(num, [])
+    bookedByFlightNum.get(num).push(b)
+  }
+
+  for (const fl of historyFlights) {
+    const flNum = String(fl.flightNumber || '').trim().toUpperCase()
+    const candidates = bookedByFlightNum.get(flNum) || []
+    const matched =
+      candidates.find((b) => !fl.departureDate || b.date === fl.departureDate) ||
+      candidates[0] ||
+      null
+
+    if (matched) usedBookedKeys.add(matched.key)
+
+    result.push({
+      id: `flight-${fl.id || flNum}`,
+      flightNumber: fl.flightNumber || '—',
+      airline: fl.airline || 'SkyFlow Air',
+      originCode: fl.fromAirportCode || '—',
+      originCity: fl.originCity || '',
+      destinationCode: fl.toAirportCode || '—',
+      destinationCity: fl.destinationCity || '',
+      date: fl.departureDate || matched?.date || 'Ended',
+      time: fl.departureTime
+        ? `${fl.departureTime}${fl.arrivalTime ? ` – ${fl.arrivalTime}` : ''}`
+        : matched?.time || 'Ended',
+      status: fl.status || 'Completed',
+      aircraft: fl.aircraft || '',
+      bookedFlightKey: matched?.key || null,
+      totalCount: matched?.totalCount || 0,
+      cameCount: matched?.cameCount || 0,
+      notCameCount: matched?.notCameCount || 0,
+      cancelledCount: matched?.cancelledCount || 0,
+    })
+  }
+
+  for (const b of bookedFlights) {
+    if (usedBookedKeys.has(b.key)) continue
+    const allEnded =
+      b.passengers.length > 0 &&
+      b.passengers.every(
+        (p) => p.status === 'completed' || p.status === 'missed' || p.status === 'cancelled',
+      )
+    if (!allEnded) continue
+
+    const allCancelled = b.cancelledCount === b.totalCount
+    result.push({
+      id: `booked-${b.key}`,
+      flightNumber: b.flightNumber,
+      airline: b.airline,
+      originCode: b.originCode,
+      originCity: b.originCity,
+      destinationCode: b.destinationCode,
+      destinationCity: b.destinationCity,
+      date: b.date,
+      time: b.time,
+      status: allCancelled ? 'Cancelled' : 'Completed',
+      aircraft: '',
+      bookedFlightKey: b.key,
+      totalCount: b.totalCount,
+      cameCount: b.cameCount,
+      notCameCount: b.notCameCount,
+      cancelledCount: b.cancelledCount,
+    })
+  }
+
+  return result
+}
+
 export function AdminBookingsProvider({ children }) {
   const [bookings, setBookings] = useState(() => getAdminBookingsSync())
+  const [historyFlights, setHistoryFlights] = useState([])
   const [checkInLogs, setCheckInLogs] = useState([])
   const [isLoading, setIsLoading] = useState(() => getAdminBookingsSync().length === 0)
   const [selectedFlightKey, setSelectedFlightKey] = useState(null)
@@ -63,29 +141,37 @@ export function AdminBookingsProvider({ children }) {
   const [feedback, setFeedback] = useState(null)
 
   const reloadBookings = useCallback(async () => {
-    const [res, logs] = await Promise.all([fetchAdminBookings(), fetchAdminCheckInLogs()])
-    if (res.success) {
-      setBookings(res.bookings)
-    } else if (res.message) {
-      setFeedback({ type: 'error', message: res.message })
-    }
+    const [res, logs, endedRes] = await Promise.all([
+      fetchAdminBookings(),
+      fetchAdminCheckInLogs(),
+      fetchAdminFlights({ bucket: 'history' }),
+    ])
+    if (res.success) setBookings(res.bookings)
+    else if (res.message) setFeedback({ type: 'error', message: res.message })
+    if (endedRes.success) setHistoryFlights(endedRes.flights)
     setCheckInLogs(logs)
     setIsLoading(false)
   }, [])
 
   useEffect(() => {
-    let active = true
-    Promise.all([fetchAdminBookings(), fetchAdminCheckInLogs()]).then(([res, logs]) => {
-      if (!active) return
-      if (res.success) setBookings(res.bookings)
-      else if (res.message) setFeedback({ type: 'error', message: res.message })
-      setCheckInLogs(logs)
-      setIsLoading(false)
-    })
-    return () => {
-      active = false
+    let lastSyncAt = Date.now()
+    const timer = setTimeout(() => {
+      reloadBookings()
+    }, 0)
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return
+      if (Date.now() - lastSyncAt < 20000) return
+      lastSyncAt = Date.now()
+      reloadBookings()
     }
-  }, [])
+
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [reloadBookings])
 
   const bookedFlights = useMemo(() => groupBookingsByFlight(bookings), [bookings])
 
@@ -102,6 +188,21 @@ export function AdminBookingsProvider({ children }) {
         ),
     )
   }, [bookedFlights, searchQuery])
+
+  const endedFlights = useMemo(
+    () => mergeEndedFlights(historyFlights, bookedFlights),
+    [historyFlights, bookedFlights],
+  )
+
+  const filteredEndedFlights = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return endedFlights
+    return endedFlights.filter((f) =>
+      `${f.flightNumber} ${f.airline} ${f.originCode} ${f.originCity} ${f.destinationCode} ${f.destinationCity} ${f.date} ${f.status}`
+        .toLowerCase()
+        .includes(q),
+    )
+  }, [endedFlights, searchQuery])
 
   const selectedFlight = useMemo(
     () => bookedFlights.find((f) => f.key === selectedFlightKey) || null,
@@ -173,13 +274,13 @@ export function AdminBookingsProvider({ children }) {
         bookings,
         bookedFlights,
         filteredFlights,
+        endedFlights: filteredEndedFlights,
         selectedFlight,
         checkInLogs,
         summary,
         isLoading,
         searchQuery,
         setSearchQuery,
-        selectedFlightKey,
         openFlight: (key) => setSelectedFlightKey(key),
         closeFlight: () => setSelectedFlightKey(null),
         isScannerOpen,

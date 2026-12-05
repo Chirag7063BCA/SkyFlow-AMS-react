@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getFlights, getFlightsSync } from '../services/flightApi';
 import FlightStatusCard from
   '../components/LocalComp/TrackFlightComp/FlightStatusCard';
@@ -48,19 +48,25 @@ export default function TrackFlightPage({ flights: initialFlights } = {}) {
     () => initialFlights || getFlightsSync(),
   );
 
-  // Note current time on page load and keep updating every 5 seconds
+  // Update clock every 30s (flight progress uses minute resolution)
   const [liveNow, setLiveNow] = useState(() => new Date());
 
   useEffect(() => {
     const timer = setInterval(() => {
       setLiveNow(new Date());
-    }, 5000);
+    }, 30000);
     return () => clearInterval(timer);
   }, []);
 
   // Scan all flights that are in the sky right now
-  const airborneFlights = scanAirborneFlights(flightsList, liveNow);
-  const tenAirborneFlights = pickTenAirborneFlights(airborneFlights);
+  const airborneFlights = useMemo(
+    () => scanAirborneFlights(flightsList, liveNow),
+    [flightsList, liveNow],
+  );
+  const tenAirborneFlights = useMemo(
+    () => pickTenAirborneFlights(airborneFlights),
+    [airborneFlights],
+  );
 
   // Search form states
   const [flightNumber, setFlightNumber] = useState('');

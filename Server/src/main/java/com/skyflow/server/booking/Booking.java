@@ -59,7 +59,7 @@ public class Booking {
     @Column(name = "travel_class", length = 60)
     private String travelClass;
 
-    @Column(length = 20)
+    @Column(length = 80)
     private String seat;
 
     @Column(name = "passenger_name", nullable = false)

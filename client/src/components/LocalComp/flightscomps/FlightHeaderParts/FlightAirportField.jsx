@@ -33,20 +33,16 @@ export default function FlightAirportField({
 
     if (!tokens.length) return uniqueAirports.slice(0, 10);
 
-    return uniqueAirports
-      .filter((airport) => {
-        const text = [
-          airport.city,
-          airport.name,
-          airport.iata,
-          airport.country,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        return tokens.every((token) => text.includes(token));
-      })
-      .slice(0, 10);
+    const matches = [];
+    for (let i = 0; i < uniqueAirports.length; i += 1) {
+      const airport = uniqueAirports[i];
+      const text = `${airport.city || ''} ${airport.name || ''} ${airport.iata || ''} ${airport.country || ''}`.toLowerCase();
+      if (tokens.every((token) => text.includes(token))) {
+        matches.push(airport);
+        if (matches.length >= 10) break;
+      }
+    }
+    return matches;
   }, [uniqueAirports, isTyping, value]);
 
   const selectAirport = (airport) => {

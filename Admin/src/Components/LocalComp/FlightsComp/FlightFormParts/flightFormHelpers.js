@@ -23,6 +23,8 @@ export const STATUS_OPTIONS = [
   'Boarding',
   'Limited Seats',
   'Delayed',
+  'Landed',
+  'Completed',
   'Cancelled',
 ]
 

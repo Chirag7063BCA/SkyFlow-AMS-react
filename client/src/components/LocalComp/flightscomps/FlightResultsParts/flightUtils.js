@@ -97,9 +97,11 @@ export const toLocalIsoDate = (raw) => {
   return `${y}-${m}-${day}`;
 };
 
+const ENDED_STATUSES = new Set(['completed', 'landed', 'ended', 'arrived']);
+
 export const isFlightActiveForSearch = (flight, searchDate) => {
   const status = String(flight?.status || '').trim().toLowerCase();
-  if (status === 'completed') return false;
+  if (ENDED_STATUSES.has(status)) return false;
 
   const flightDate = toLocalIsoDate(flight?.departureDate);
   if (!flightDate) return true;

@@ -1,0 +1,3 @@
+# Local trusted HTTPS certificates (never commit machine-specific keys)
+certs/
+*.pem

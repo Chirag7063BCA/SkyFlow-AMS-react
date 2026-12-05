@@ -1,3 +1,5 @@
+import { decrementCachedFlightSeats } from './flightApi';
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.DEV
@@ -158,7 +160,7 @@ export async function saveBooking({ flight, departureDate, travellers, contact, 
     time: flight.departureTime || 'Scheduled',
     flightNumber: flight.flightNumber || 'SF 101',
     airline: flight.airline || 'SkyFlow Air',
-    seat: '12A',
+    seat: '',
     passenger: fullName || 'Guest Traveller',
     travelDocument: {
       type: main.identityType || '',
@@ -170,7 +172,10 @@ export async function saveBooking({ flight, departureDate, travellers, contact, 
     currency: flight.currency || 'INR',
   };
 
-  let savedBooking = localBooking;
+  const seatCount = Array.isArray(travellers) && travellers.length > 0 ? travellers.length : 1;
+  let savedBooking = null;
+  let errorMessage = '';
+
   try {
     const res = await fetch(`${API_BASE_URL}/bookings`, {
       method: 'POST',
@@ -191,7 +196,7 @@ export async function saveBooking({ flight, departureDate, travellers, contact, 
         time: localBooking.time,
         travelClass: localBooking.travelClass,
         seat: localBooking.seat,
-        seatCount: Array.isArray(travellers) && travellers.length > 0 ? travellers.length : 1,
+        seatCount,
         passenger: localBooking.passenger,
         documentType: localBooking.travelDocument.type,
         documentNumber: localBooking.travelDocument.number,
@@ -201,12 +206,28 @@ export async function saveBooking({ flight, departureDate, travellers, contact, 
         currency: localBooking.currency,
       }),
     });
-    if (res.ok) {
-      const serverData = await res.json();
-      savedBooking = hydrateBooking(serverData) || localBooking;
+    const serverData = await res.json().catch(() => null);
+    if (res.ok && serverData) {
+      savedBooking = hydrateBooking(serverData);
+    } else {
+      errorMessage = serverData?.message || 'Unable to confirm booking. Please try again.';
     }
   } catch {
-    // Fall back to local cache if server is offline
+    errorMessage = 'Cannot connect to SkyFlow server to confirm booking.';
+  }
+
+  if (!savedBooking) {
+    throw new Error(errorMessage || 'Unable to confirm booking.');
+  }
+
+  decrementCachedFlightSeats(
+    savedBooking.flightId ?? localBooking.flightId,
+    savedBooking.flightNumber,
+    savedBooking.travelClass,
+    seatCount,
+  );
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('skyflow:booking-created'));
   }
 
   const updated = [

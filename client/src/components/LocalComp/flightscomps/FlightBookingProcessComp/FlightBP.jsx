@@ -41,6 +41,7 @@ export default function FlightBP({
   const [travellers, setTravellers] = useState([]);
   const [travellerError, setTravellerError] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const [bookingError, setBookingError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [contact, setContact] = useState({
     countryCode: '+91',
@@ -134,6 +135,7 @@ export default function FlightBP({
     }
     if (confirmedBooking || isSaving) return;
     setIsSaving(true);
+    setBookingError('');
     try {
       const saved = await saveBooking({
         flight,
@@ -144,6 +146,8 @@ export default function FlightBP({
         userEmail: currentUser?.email,
       });
       setConfirmedBooking(saved);
+    } catch (error) {
+      setBookingError(error?.message || 'Unable to confirm booking.');
     } finally {
       setIsSaving(false);
     }
@@ -220,6 +224,12 @@ export default function FlightBP({
                 contact={contact}
                 confirmedBooking={confirmedBooking}
               />
+            )}
+
+            {step === 3 && bookingError && (
+              <p className="traveller-error" role="alert">
+                {bookingError}
+              </p>
             )}
 
             <footer className="flight-booking-actions">

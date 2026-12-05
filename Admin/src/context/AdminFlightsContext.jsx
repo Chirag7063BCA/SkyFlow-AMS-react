@@ -35,9 +35,12 @@ export function AdminFlightsProvider({ children }) {
 
   useEffect(() => {
     let active = true
+    let lastSyncAt = Date.now()
+
     Promise.all([fetchAdminFlights(), fetchAdminAirports()]).then(
       ([flightsRes, airportsList]) => {
         if (!active) return
+        lastSyncAt = Date.now()
         if (flightsRes.success) {
           setFlights(flightsRes.flights)
         } else if (flightsRes.message) {
@@ -47,8 +50,20 @@ export function AdminFlightsProvider({ children }) {
         setIsLoading(false)
       },
     )
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return
+      if (Date.now() - lastSyncAt < 20000) return
+      lastSyncAt = Date.now()
+      fetchAdminFlights().then((flightsRes) => {
+        if (active && flightsRes.success) setFlights(flightsRes.flights)
+      })
+    }
+
+    document.addEventListener('visibilitychange', handleVisibility)
     return () => {
       active = false
+      document.removeEventListener('visibilitychange', handleVisibility)
     }
   }, [])
 

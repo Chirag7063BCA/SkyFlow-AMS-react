@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   dedupeAirports,
@@ -111,18 +111,26 @@ export default function Hero() {
     };
   }, []);
 
+  const uniqueAirports = useMemo(() => dedupeAirports(airports), [airports]);
+
   const query = activeAirport === 'from' ? from : to;
-  const airportSuggestions = activeAirport
-    ? dedupeAirports(airports)
-        .filter((airport) => {
-          const searchText = (
-            `${airport.city} ${airport.name} ` +
-            `${airport.iata} ${airport.country}`
-          ).toLowerCase();
-          return searchText.includes(query.trim().toLowerCase());
-        })
-        .slice(0, 6)
-    : [];
+  const airportSuggestions = useMemo(() => {
+    if (!activeAirport) return [];
+    const q = query.trim().toLowerCase();
+    const matches = [];
+    for (let i = 0; i < uniqueAirports.length; i += 1) {
+      const airport = uniqueAirports[i];
+      if (!q) {
+        matches.push(airport);
+      } else {
+        const searchText =
+          `${airport.city || ''} ${airport.name || ''} ${airport.iata || ''} ${airport.country || ''}`.toLowerCase();
+        if (searchText.includes(q)) matches.push(airport);
+      }
+      if (matches.length >= 6) break;
+    }
+    return matches;
+  }, [activeAirport, query, uniqueAirports]);
 
   const handleAirportChange = (field, value) => {
     if (field === 'from') setFrom(value);

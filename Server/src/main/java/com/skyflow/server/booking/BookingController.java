@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/bookings")
@@ -33,11 +34,15 @@ public class BookingController {
     }
 
     @PostMapping
-    public ResponseEntity<BookingDto> createBooking(@RequestBody BookingRequest req) {
+    public ResponseEntity<?> createBooking(@RequestBody BookingRequest req) {
         if (req == null || req.userEmail() == null || req.userEmail().isBlank()) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest().body(Map.of("message", "Account email is required to book."));
         }
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(bookingService.createBooking(req));
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(bookingService.createBooking(req));
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+        }
     }
 }

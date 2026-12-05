@@ -95,6 +95,9 @@ public class FlightCatalogService {
 
     public boolean isFlightEnded(String flightStatus, String departureDate) {
         if (equalsIgnoreCase(flightStatus, "Completed")
+                || equalsIgnoreCase(flightStatus, "Landed")
+                || equalsIgnoreCase(flightStatus, "Ended")
+                || equalsIgnoreCase(flightStatus, "Arrived")
                 || equalsIgnoreCase(flightStatus, "Cancelled")) {
             return true;
         }

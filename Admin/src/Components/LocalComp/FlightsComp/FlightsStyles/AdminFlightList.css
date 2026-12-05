@@ -205,7 +205,9 @@
 }
 
 .af-card__status.is-on-time,
-.af-card__status.is-boarding {
+.af-card__status.is-boarding,
+.af-card__status.is-landed,
+.af-card__status.is-completed {
   border-color: #bbf7d0;
   background: #f0fdf4;
   color: #166534;

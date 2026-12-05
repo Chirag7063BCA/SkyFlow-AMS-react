@@ -12,6 +12,7 @@ export async function fetchAdminFlights(filters = {}) {
   if (filters.query) params.set('query', filters.query.trim())
   if (filters.airline) params.set('airline', filters.airline.trim())
   if (filters.status) params.set('status', filters.status.trim())
+  if (filters.bucket) params.set('bucket', filters.bucket.trim())
 
   const qs = params.toString()
   const { ok, data, networkError } = await requestJson(

@@ -99,22 +99,25 @@ export default function BoardingPassPage() {
   const pnrParam = searchParams.get('pnr');
   const [remotePass, setRemotePass] = useState(null);
 
-  let pass = decodePassToken(token);
-  if (!pass && pnrParam && currentUser?.email) {
-    const found = getBookings(currentUser.email).find((b) => b.pnr === pnrParam);
+  const tokenPass = decodePassToken(token);
+  const targetPnr = pnrParam || tokenPass?.pnr || '';
+
+  let pass = tokenPass;
+  if (!pass && targetPnr && currentUser?.email) {
+    const found = getBookings(currentUser.email).find((b) => b.pnr === targetPnr);
     if (found) {
       const doc = getBookingDocument(found);
       pass = { ...found, docLabel: doc.label, docValue: doc.value };
     }
   }
-  if (!pass && remotePass) {
-    pass = remotePass;
+  if (remotePass && (!targetPnr || remotePass.pnr === targetPnr)) {
+    pass = { ...(pass || {}), ...remotePass };
   }
 
   useEffect(() => {
-    if (pass || !pnrParam) return undefined;
+    if (!targetPnr) return undefined;
     let active = true;
-    fetchBookingByPnr(pnrParam).then((found) => {
+    fetchBookingByPnr(targetPnr).then((found) => {
       if (!active || !found) return;
       const doc = getBookingDocument(found);
       setRemotePass({ ...found, docLabel: doc.label, docValue: doc.value });
@@ -122,7 +125,7 @@ export default function BoardingPassPage() {
     return () => {
       active = false;
     };
-  }, [pass, pnrParam]);
+  }, [targetPnr]);
 
   if (!pass) {
     return (
@@ -137,21 +140,35 @@ export default function BoardingPassPage() {
 
   const isCancelled = pass.status === 'cancelled';
   const isCompleted = pass.status === 'completed';
+  const isMissed = pass.status === 'missed';
+  const isCheckedIn = Boolean(pass.checkedIn);
   const statusLabel = isCancelled
     ? 'Booking Cancelled'
-    : isCompleted
-      ? 'Trip Completed'
-      : 'Booking Verified';
+    : isMissed
+      ? 'Missed Flight'
+      : isCompleted
+        ? 'Trip Completed'
+        : isCheckedIn
+          ? 'Checked In'
+          : 'Booking Verified';
   const readyTitle = isCancelled
     ? 'This ticket is cancelled'
-    : isCompleted
-      ? 'Flight completed'
-      : 'Your boarding pass is ready';
+    : isMissed
+      ? 'This flight has departed'
+      : isCompleted
+        ? 'Flight completed'
+        : isCheckedIn
+          ? 'Checked in for boarding'
+          : 'Your boarding pass is ready';
   const readySub = isCancelled
     ? 'Please contact SkyFlow support for refund details'
-    : isCompleted
-      ? 'Thank you for flying with SkyFlow'
-      : 'Show this boarding pass at the airport';
+    : isMissed
+      ? 'Passenger did not check in before departure'
+      : isCompleted
+        ? 'Thank you for flying with SkyFlow'
+        : isCheckedIn
+          ? 'Boarding check-in verified by airport gate'
+          : 'Show this boarding pass at the airport';
 
   return (
     <main

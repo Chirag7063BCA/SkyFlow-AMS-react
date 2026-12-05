@@ -177,9 +177,12 @@
   }
 
   .ab-shell__scanner,
-  .ab-shell__scan-form,
-  .ab-shell__qr-btn {
+  .ab-shell__scan-form {
     width: 100%;
+  }
+
+  .ab-shell__qr-btn {
+    flex: 1 1 auto;
     justify-content: center;
   }
 }

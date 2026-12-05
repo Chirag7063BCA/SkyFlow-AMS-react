@@ -63,6 +63,33 @@ export function getAirportsSync() {
   return cachedAirports || [];
 }
 
+export function decrementCachedFlightSeats(flightId, flightNumber, cabinClass = 'Economy', count = 1) {
+  if (!Array.isArray(cachedFlights)) return [];
+  const qty = Math.max(1, Number(count) || 1);
+  const targetNum = String(flightNumber || '').trim().toUpperCase();
+  const cabin = String(cabinClass || '').toLowerCase();
+
+  cachedFlights = cachedFlights.map((flight) => {
+    const matches = flightId ? flight.id === flightId : String(flight.flightNumber || '').trim().toUpperCase() === targetNum;
+    if (!matches) return flight;
+
+    const next = { ...flight };
+    if (next.totalSeats != null) next.totalSeats = Math.max(0, next.totalSeats - qty);
+    if (cabin.includes('first') && next.firstClassSeats != null) {
+      next.firstClassSeats = Math.max(0, next.firstClassSeats - qty);
+    } else if (cabin.includes('business') && next.businessSeats != null) {
+      next.businessSeats = Math.max(0, next.businessSeats - qty);
+    } else if (cabin.includes('premium') && next.premiumEconomySeats != null) {
+      next.premiumEconomySeats = Math.max(0, next.premiumEconomySeats - qty);
+    } else if (next.economySeats != null) {
+      next.economySeats = Math.max(0, next.economySeats - qty);
+    }
+    return next;
+  });
+
+  return cachedFlights;
+}
+
 export function getFlightsSync() {
   return cachedFlights || [];
 }
@@ -98,14 +125,4 @@ export async function getFlights(filters = {}) {
     return data;
   }
   return cachedFlights || [];
-}
-
-export async function getFlightByNumber(flightNumber) {
-  if (!flightNumber) return null;
-  const num = flightNumber.trim();
-  const data = await getJson(`/flights/${encodeURIComponent(num)}`);
-  if (data) return data;
-
-  const target = num.toUpperCase();
-  return getFlightsSync().find((f) => f.flightNumber?.toUpperCase() === target) || null;
 }

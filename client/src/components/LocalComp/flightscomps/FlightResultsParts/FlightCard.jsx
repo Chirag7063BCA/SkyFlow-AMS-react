@@ -29,23 +29,15 @@ export default function FlightCard({ flight, index, currency, search }) {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const closeBooking = useCallback(() => setIsBookingOpen(false), []);
 
-  const isCancelled =
-    String(flight.status || '').trim().toLowerCase() === 'cancelled';
+  const rawStatus = String(flight.status || '').trim().toLowerCase();
+  const isCancelled = rawStatus === 'cancelled';
+  const isEnded =
+    rawStatus === 'completed' ||
+    rawStatus === 'landed' ||
+    rawStatus === 'ended' ||
+    rawStatus === 'arrived';
 
-  const handleBookClick = () => {
-    if (isCancelled) return;
-    if (!isLoggedIn) {
-      openAuth('signin', 'Please sign in to book a flight.', () => {
-        setIsBookingOpen(true);
-      });
-      return;
-    }
-    setIsBookingOpen(true);
-  };
-
-  const statusClass = String(flight.status || '')
-    .toLowerCase()
-    .replace(/\s+/g, '-');
+  const statusClass = rawStatus.replace(/\s+/g, '-');
   const stopCount = getStopCount(flight);
   const stopovers = parseStopDetails(flight.stopDetails);
   const stopLabel =
@@ -58,6 +50,19 @@ export default function FlightCard({ flight, index, currency, search }) {
   );
   const sourceCurrency = getFlightSourceCurrency(flight);
   const cabinInfo = getCabinInfo(flight, search?.cabinClass);
+  const isSoldOut = cabinInfo.seats !== null && cabinInfo.seats < travellerCount;
+  const isUnavailable = isCancelled || isEnded || isSoldOut;
+
+  const handleBookClick = () => {
+    if (isUnavailable) return;
+    if (!isLoggedIn) {
+      openAuth('signin', 'Please sign in to book a flight.', () => {
+        setIsBookingOpen(true);
+      });
+      return;
+    }
+    setIsBookingOpen(true);
+  };
   const formattedPrice = formatFlightPrice(
     cabinInfo.fare,
     currency,
@@ -120,10 +125,16 @@ export default function FlightCard({ flight, index, currency, search }) {
           <button
             className="flight-book-button"
             type="button"
-            disabled={isCancelled}
+            disabled={isUnavailable}
             onClick={handleBookClick}
           >
-            {isCancelled ? 'Cancelled' : 'Book flight'}
+            {isCancelled
+              ? 'Cancelled'
+              : isEnded
+                ? flight.status
+                : isSoldOut
+                  ? 'Sold Out'
+                  : 'Book flight'}
           </button>
         </div>
       </article>

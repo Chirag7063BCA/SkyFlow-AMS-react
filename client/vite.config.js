@@ -1,7 +1,15 @@
+import fs from 'node:fs'
 import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url))
+const certPath = path.resolve(rootDir, '../certs/skyflow-dev.pem')
+const keyPath = path.resolve(rootDir, '../certs/skyflow-dev-key.pem')
+const hasTrustedCert = fs.existsSync(certPath) && fs.existsSync(keyPath)
 
 function detectLanIp() {
   const nets = os.networkInterfaces()
@@ -27,11 +35,22 @@ export default defineConfig({
   // Expose Vite dev server on local Wi-Fi / hotspot for mobile QR scanning
   server: {
     host: '0.0.0.0',
+    ...(hasTrustedCert
+      ? {
+          https: {
+            cert: fs.readFileSync(certPath),
+            key: fs.readFileSync(keyPath),
+          },
+        }
+      : {}),
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8080',
         changeOrigin: true,
         timeout: 15000,
+        headers: {
+          origin: 'http://localhost:5173',
+        },
       },
     },
   },

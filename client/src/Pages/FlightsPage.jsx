@@ -17,10 +17,37 @@ export default function FlightsPage() {
 
   useEffect(() => {
     let active = true;
+    let lastSyncAt = Date.now();
+
     getAirports().then((data) => active && setAirports(data));
-    getFlights().then((data) => active && setFlights(data));
+    getFlights().then((data) => {
+      if (!active) return;
+      lastSyncAt = Date.now();
+      setFlights(data);
+    });
+
+    const handleBookingCreated = () => {
+      setFlights([...getFlightsSync()]);
+      getFlights().then((data) => {
+        if (!active) return;
+        lastSyncAt = Date.now();
+        setFlights(data);
+      });
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastSyncAt < 20000) return;
+      lastSyncAt = Date.now();
+      getFlights().then((data) => active && setFlights(data));
+    };
+
+    window.addEventListener('skyflow:booking-created', handleBookingCreated);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       active = false;
+      window.removeEventListener('skyflow:booking-created', handleBookingCreated);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 

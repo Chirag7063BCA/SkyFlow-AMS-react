@@ -32,22 +32,35 @@ export default function MyBookingsPage() {
     const email = currentUser?.email;
     if (!email) return undefined;
     let active = true;
+    let lastSyncAt = Date.now();
 
     fetchBookings(email).then((items) => {
-      if (active) setRemoteState({ email, items });
+      if (!active) return;
+      lastSyncAt = Date.now();
+      setRemoteState({ email, items });
     });
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastSyncAt < 20000) return;
+      lastSyncAt = Date.now();
+      fetchBookings(email).then((items) => active && setRemoteState({ email, items }));
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [currentUser?.email]);
 
-  const bookings = useMemo(
-    () =>
-      remoteState?.email === currentUser?.email
-        ? remoteState.items
-        : getBookings(currentUser?.email),
-    [remoteState, currentUser?.email],
-  );
+  const bookings = useMemo(() => {
+    const email = currentUser?.email;
+    if (!email) return [];
+    return remoteState?.email === email
+      ? remoteState.items || []
+      : getBookings(email);
+  }, [remoteState, currentUser?.email]);
 
   useEffect(() => {
     if (isLoggedIn) return;

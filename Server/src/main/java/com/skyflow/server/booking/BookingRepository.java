@@ -15,5 +15,5 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     Optional<Booking> findByPnrIgnoreCase(String pnr);
 
-    long countByFlightNumberIgnoreCaseAndTravelDate(String flightNumber, String travelDate);
+    List<Booking> findByFlightNumberIgnoreCaseAndTravelDate(String flightNumber, String travelDate);
 }

@@ -1,0 +1,276 @@
+.ab-ended {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #e6e9ef;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.ab-ended__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ab-ended__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #10243b;
+}
+
+.ab-ended__title h3 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ab-ended__title p {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.ab-ended__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ab-ended__count {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ab-ended__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ab-ended__tab {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d5dbe4;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ab-ended__tab.is-active {
+  border-color: #10243b;
+  background: #10243b;
+  color: #ffffff;
+}
+
+.ab-ended__empty {
+  margin: 0;
+  padding: 18px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.ab-ended__list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ab-ended__row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.1fr) minmax(170px, 1.1fr) minmax(190px, 1.2fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.ab-ended__row.is-clickable {
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.ab-ended__row.is-clickable:hover {
+  border-color: #93c5fd;
+  background: #ffffff;
+}
+
+.ab-ended__identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ab-ended__num {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #10243b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ab-ended__identity strong {
+  display: block;
+  color: #0f172a;
+  font-size: 13.5px;
+}
+
+.ab-ended__identity small {
+  display: block;
+  color: #64748b;
+  font-size: 11.5px;
+}
+
+.ab-ended__route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #10243b;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ab-ended__route svg {
+  color: #d11243;
+}
+
+.ab-ended__route small {
+  width: 100%;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.ab-ended__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ab-ended__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ab-ended__status.is-done {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.ab-ended__status.is-cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.ab-ended__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ab-ended__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ab-ended__pill.is-in {
+  background: #effcf4;
+  color: #0e6f3d;
+}
+
+.ab-ended__pill.is-miss {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.ab-ended__nobook {
+  color: #64748b;
+  font-size: 11.5px;
+}
+
+.ab-ended__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #d11243;
+  font-size: 12.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.ab-ended__more {
+  align-self: center;
+  min-height: 38px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #10243b;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 960px) {
+  .ab-ended__row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .ab-ended {
+    padding: 15px;
+  }
+
+  .ab-ended__controls,
+  .ab-ended__tabs,
+  .ab-ended__more {
+    width: 100%;
+  }
+
+  .ab-ended__tab {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .ab-ended__row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .ab-ended__action {
+    justify-self: end;
+  }
+}

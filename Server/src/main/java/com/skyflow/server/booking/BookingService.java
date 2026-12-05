@@ -15,9 +15,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -30,7 +34,8 @@ public class BookingService {
             DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH),
             DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", Locale.ENGLISH)
     );
-    private static final String[] SEAT_LETTERS = {"A", "B", "C", "D", "E", "F"};
+    private static final String[] ECONOMY_LETTERS = {"A", "B", "C", "D", "E", "F"};
+    private static final String[] PREMIUM_CABIN_LETTERS = {"A", "C", "D", "F"};
 
     private final BookingRepository bookingRepository;
     private final FlightRepository flightRepository;
@@ -126,7 +131,7 @@ public class BookingService {
         booking.setTravelDate(travelDate);
         booking.setDepartureTime(safe(req.time(), "Scheduled"));
         booking.setTravelClass(safe(req.travelClass(), "Economy"));
-        booking.setSeat(assignSeat(req.seat(), flightNumber, travelDate));
+        booking.setSeat(assignSeat(req.seat(), flightNumber, travelDate, booking.getTravelClass(), seatsNeeded));
         booking.setPassengerName(safe(req.passenger(), "Guest Traveller"));
         booking.setDocumentType(safe(req.documentType(), ""));
         booking.setDocumentNumber(safe(req.documentNumber(), ""));
@@ -137,7 +142,7 @@ public class BookingService {
         booking.setStatus("upcoming");
         booking.setCheckedIn(false);
 
-        decrementFlightSeats(req.flightId(), flightNumber, booking.getTravelClass(), seatsNeeded);
+        reserveFlightSeats(req.flightId(), flightNumber, booking.getTravelClass(), seatsNeeded);
         Booking saved = bookingRepository.save(booking);
         invalidateCache();
         return toDto(saved);
@@ -215,38 +220,108 @@ public class BookingService {
         return true;
     }
 
-    private void decrementFlightSeats(Long flightId, String flightNumber, String travelClass, int count) {
+    private void reserveFlightSeats(Long flightId, String flightNumber, String travelClass, int count) {
         Optional<Flight> flightOpt = flightId != null
                 ? flightRepository.findById(flightId)
                 : flightRepository.findByFlightNumberIgnoreCase(flightNumber);
 
-        flightOpt.ifPresent(flight -> {
-            if (flight.getTotalSeats() != null) {
-                flight.setTotalSeats(Math.max(0, flight.getTotalSeats() - count));
-            }
-            String cabin = travelClass.toLowerCase(Locale.ROOT);
-            if (cabin.contains("first") && flight.getFirstClassSeats() != null) {
-                flight.setFirstClassSeats(Math.max(0, flight.getFirstClassSeats() - count));
-            } else if (cabin.contains("business") && flight.getBusinessSeats() != null) {
-                flight.setBusinessSeats(Math.max(0, flight.getBusinessSeats() - count));
-            } else if (cabin.contains("premium") && flight.getPremiumEconomySeats() != null) {
-                flight.setPremiumEconomySeats(Math.max(0, flight.getPremiumEconomySeats() - count));
-            } else if (flight.getEconomySeats() != null) {
-                flight.setEconomySeats(Math.max(0, flight.getEconomySeats() - count));
-            }
-            flightRepository.save(flight);
-            flightCatalogService.invalidateCache();
-        });
+        if (flightOpt.isEmpty()) return;
+        Flight flight = flightOpt.get();
+
+        String status = safe(flight.getStatus(), "Scheduled");
+        if (flightCatalogService.isFlightEnded(status, null)) {
+            throw new IllegalStateException("Flight " + flight.getFlightNumber() + " is " + status + " and cannot be booked.");
+        }
+
+        String cabin = travelClass.toLowerCase(Locale.ROOT);
+        Integer cabinSeats = getCabinSeats(flight, cabin);
+        Integer available = cabinSeats != null ? cabinSeats : flight.getTotalSeats();
+        if (available != null && available < count) {
+            throw new IllegalStateException(
+                    available <= 0
+                            ? "No seats remaining in " + travelClass + " on " + flight.getFlightNumber() + "."
+                            : "Only " + available + " seat(s) remaining in " + travelClass + " on " + flight.getFlightNumber() + ".");
+        }
+
+        if (flight.getTotalSeats() != null) {
+            flight.setTotalSeats(Math.max(0, flight.getTotalSeats() - count));
+        }
+        if (cabin.contains("first") && flight.getFirstClassSeats() != null) {
+            flight.setFirstClassSeats(Math.max(0, flight.getFirstClassSeats() - count));
+        } else if (cabin.contains("business") && flight.getBusinessSeats() != null) {
+            flight.setBusinessSeats(Math.max(0, flight.getBusinessSeats() - count));
+        } else if (cabin.contains("premium") && flight.getPremiumEconomySeats() != null) {
+            flight.setPremiumEconomySeats(Math.max(0, flight.getPremiumEconomySeats() - count));
+        } else if (flight.getEconomySeats() != null) {
+            flight.setEconomySeats(Math.max(0, flight.getEconomySeats() - count));
+        }
+        flightRepository.save(flight);
+        flightCatalogService.invalidateCache();
     }
 
-    private String assignSeat(String requestedSeat, String flightNumber, String travelDate) {
+    private Integer getCabinSeats(Flight flight, String cabinLower) {
+        if (cabinLower.contains("first")) return flight.getFirstClassSeats();
+        if (cabinLower.contains("business")) return flight.getBusinessSeats();
+        if (cabinLower.contains("premium")) return flight.getPremiumEconomySeats();
+        return flight.getEconomySeats();
+    }
+
+    private String assignSeat(
+            String requestedSeat,
+            String flightNumber,
+            String travelDate,
+            String travelClass,
+            int seatsNeeded) {
         if (requestedSeat != null && !requestedSeat.isBlank() && !"12A".equalsIgnoreCase(requestedSeat.trim())) {
             return requestedSeat.trim().toUpperCase(Locale.ROOT);
         }
-        long existingCount = bookingRepository.countByFlightNumberIgnoreCaseAndTravelDate(flightNumber, travelDate);
-        long row = 12 + (existingCount / SEAT_LETTERS.length);
-        String letter = SEAT_LETTERS[(int) (existingCount % SEAT_LETTERS.length)];
-        return row + letter;
+
+        Set<String> taken = getTakenSeats(flightNumber, travelDate);
+        String cabin = travelClass != null ? travelClass.toLowerCase(Locale.ROOT) : "economy";
+
+        int startRow = cabin.contains("first") ? 1 : cabin.contains("business") ? 4 : cabin.contains("premium") ? 9 : 13;
+        int endRow = cabin.contains("first") ? 3 : cabin.contains("business") ? 8 : cabin.contains("premium") ? 12 : 36;
+        String[] letters = (cabin.contains("first") || cabin.contains("business"))
+                ? PREMIUM_CABIN_LETTERS
+                : ECONOMY_LETTERS;
+
+        List<Integer> rows = new ArrayList<>();
+        for (int r = startRow; r <= endRow; r++) rows.add(r);
+        Collections.shuffle(rows, ThreadLocalRandom.current());
+
+        List<String> picked = new ArrayList<>();
+        for (int r : rows) {
+            for (String letter : letters) {
+                String seat = r + letter;
+                if (taken.add(seat)) {
+                    picked.add(seat);
+                    if (picked.size() == seatsNeeded) return String.join(", ", picked);
+                }
+            }
+        }
+
+        for (int r = 37; r <= 60 && picked.size() < seatsNeeded; r++) {
+            for (String letter : letters) {
+                String seat = r + letter;
+                if (taken.add(seat)) {
+                    picked.add(seat);
+                    if (picked.size() == seatsNeeded) break;
+                }
+            }
+        }
+        return picked.isEmpty() ? "14A" : String.join(", ", picked);
+    }
+
+    private Set<String> getTakenSeats(String flightNumber, String travelDate) {
+        Set<String> taken = new HashSet<>();
+        for (Booking b : bookingRepository.findByFlightNumberIgnoreCaseAndTravelDate(flightNumber, travelDate)) {
+            if ("cancelled".equalsIgnoreCase(b.getStatus()) || b.getSeat() == null) continue;
+            for (String part : b.getSeat().split(",")) {
+                String seat = part.trim().toUpperCase(Locale.ROOT);
+                if (!seat.isEmpty()) taken.add(seat);
+            }
+        }
+        return taken;
     }
 
     private String extractPnr(String raw) {
@@ -311,7 +386,7 @@ public class BookingService {
                 : null;
         if (linked != null) {
             if ("Cancelled".equalsIgnoreCase(linked.getStatus())) return "cancelled";
-            if ("Completed".equalsIgnoreCase(linked.getStatus())) {
+            if (flightCatalogService.isFlightEnded(linked.getStatus(), null)) {
                 return Boolean.TRUE.equals(b.getCheckedIn()) ? "completed" : "missed";
             }
         }

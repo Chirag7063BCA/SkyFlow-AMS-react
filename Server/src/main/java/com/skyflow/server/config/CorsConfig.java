@@ -24,7 +24,7 @@ public class CorsConfig implements WebMvcConfigurer {
         ));
         if (extraAllowedOrigins != null && !extraAllowedOrigins.isBlank()) {
             for (String origin : extraAllowedOrigins.split(",")) {
-                String trimmed = origin.trim();
+                String trimmed = origin.trim().replaceAll("/+$", "");
                 if (!trimmed.isEmpty()) {
                     patterns.add(trimmed);
                 }

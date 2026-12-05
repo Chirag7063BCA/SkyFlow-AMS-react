@@ -203,9 +203,8 @@
 }
 
 .admin-main__content {
-  width: min(1200px, 100%);
-  margin: 0 auto;
-  padding: clamp(24px, 5vw, 56px);
+  width: 100%;
+  padding: clamp(20px, 2.5vw, 30px);
 }
 
 .admin-page {

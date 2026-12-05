@@ -1,0 +1,145 @@
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-header {
+  padding: 22px 26px;
+  border: 1px solid #e6e9ef;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(16, 36, 59, 0.04);
+}
+
+.settings-header h1 {
+  margin: 6px 0 4px;
+  color: #10243b;
+  font-size: clamp(22px, 3vw, 28px);
+  letter-spacing: -0.02em;
+}
+
+.settings-header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+  border: 1px solid #e6e9ef;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(16, 36, 59, 0.04);
+}
+
+.settings-card h2 {
+  margin: 0;
+  color: #10243b;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.settings-field input,
+.settings-field select {
+  padding: 9px 12px;
+  border: 1px solid #dbe1ea;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.settings-btn {
+  padding: 9px 16px;
+  border: 1px solid #10243b;
+  border-radius: 9px;
+  background: #10243b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-btn:hover {
+  background: #183454;
+}
+
+.settings-btn--ghost {
+  border-color: #dbe1ea;
+  background: #ffffff;
+  color: #334155;
+}
+
+.settings-btn--ghost:hover {
+  background: #f1f5f9;
+}
+
+.settings-btn--danger {
+  border-color: #d11243;
+  background: #d11243;
+  color: #ffffff;
+}
+
+.settings-btn--danger:hover {
+  background: #b50e38;
+}
+
+.settings-msg {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #047857;
+}
+
+.settings-msg--error {
+  color: #b91c1c;
+}
+
+.settings-meta {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #334155;
+}
+
+@media (max-width: 820px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -180,9 +180,22 @@
 }
 .site-header.scrolled .nav-link.active::after { background: #0a4174; }
 
+.mobile-only-auth {
+  display: none;
+}
+
 @media (max-width: 860px) {
-  .navbar { grid-template-columns: auto 1fr auto; }
+  .navbar { grid-template-columns: 1fr auto; }
   .mobile-toggle { display: flex; justify-self: end; }
+  .nav-actions { display: none; }
+  .mobile-only-auth { display: block; }
+  .mobile-only-auth .nav-link {
+    width: 100%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+  }
   .navbar-center { display: none; grid-column: 1 / -1; padding-top: 0.8rem; }
   .navbar-center.open { display: flex; }
   .nav-menu {

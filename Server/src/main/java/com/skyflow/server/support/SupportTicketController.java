@@ -13,10 +13,10 @@ import java.util.Map;
 @RequestMapping("/api/support")
 public class SupportTicketController {
 
-    private final SupportTicketRepository ticketRepository;
+    private final SupportTicketService ticketService;
 
-    public SupportTicketController(SupportTicketRepository ticketRepository) {
-        this.ticketRepository = ticketRepository;
+    public SupportTicketController(SupportTicketService ticketService) {
+        this.ticketService = ticketService;
     }
 
     @PostMapping("/tickets")
@@ -33,17 +33,7 @@ public class SupportTicketController {
             );
         }
 
-        String email = req.email().trim().toLowerCase();
-        String name = (req.fullName() != null && !req.fullName().isBlank())
-                ? req.fullName().trim()
-                : email.split("@")[0];
-        String subject = (req.subject() != null && !req.subject().isBlank())
-                ? req.subject().trim()
-                : "General Inquiry";
-
-        SupportTicket saved = ticketRepository.save(
-            new SupportTicket(name, email, subject, req.message().trim())
-        );
+        SupportTicket saved = ticketService.createTicket(req);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(
             new TicketResponse(
@@ -57,19 +47,14 @@ public class SupportTicketController {
 
     @GetMapping("/tickets")
     public ResponseEntity<Map<String, Object>> getAllTickets() {
-        var tickets = ticketRepository.findAllByOrderByCreatedAtDesc();
-        return ResponseEntity.ok(
-            Map.of("totalTickets", tickets.size(), "tickets", tickets)
-        );
+        return ResponseEntity.ok(ticketService.getAllTicketsSummary());
     }
 
     @GetMapping("/tickets/user/{email}")
     public ResponseEntity<List<SupportTicket>> getTicketsByUser(
             @PathVariable String email) {
         return ResponseEntity.ok(
-            ticketRepository.findByEmailOrderByCreatedAtDesc(
-                email.trim().toLowerCase()
-            )
+            ticketService.getTicketsByUser(email)
         );
     }
 }

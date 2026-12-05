@@ -8,7 +8,7 @@ const navigationItems = [
   { label: 'Dashboard', path: '/admin/dashboard', Icon: LayoutDashboard },
   { label: 'Flights', path: '/admin/flights', Icon: Plane },
   { label: 'Bookings', path: '/admin/bookings', Icon: Ticket },
-  { label: 'Passengers', path: '/admin/passengers', Icon: Users },
+  { label: 'Users', path: '/admin/users', Icon: Users },
   { label: 'Settings', path: '/admin/settings', Icon: Settings },
 ]
 
@@ -67,13 +67,19 @@ function AdminSidebar() {
           </span>
         </Link>
 
-        <nav id="admin-navigation" className="sidebar-nav" aria-label="Admin navigation">
+        <nav
+          id="admin-navigation"
+          className="sidebar-nav"
+          aria-label="Admin navigation"
+        >
           {navigationItems.map((item) => {
             const NavIcon = item.Icon
             return (
               <NavLink
                 key={item.path}
-                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                className={({ isActive }) =>
+                  `nav-item${isActive ? ' active' : ''}`
+                }
                 to={item.path}
                 end={item.path === '/admin/dashboard'}
                 onClick={closeSidebar}

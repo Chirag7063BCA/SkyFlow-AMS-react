@@ -20,9 +20,6 @@ public class GoogleUser {
     @Column(columnDefinition = "TEXT")
     private String picture;
 
-    @Column(nullable = false)
-    private String role = "ROLE_USER";
-
     private String phone;
     private String gender;
     private String dob;
@@ -47,11 +44,10 @@ public class GoogleUser {
 
     public GoogleUser() {}
 
-    public GoogleUser(String name, String email, String picture, String role) {
+    public GoogleUser(String name, String email, String picture) {
         this.name = name;
         this.email = email;
         this.picture = picture;
-        this.role = (role != null && !role.isBlank()) ? role : "ROLE_USER";
     }
 
     @PrePersist
@@ -59,9 +55,6 @@ public class GoogleUser {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
         this.lastLogin = LocalDateTime.now();
-        if (this.role == null || this.role.isBlank()) {
-            this.role = "ROLE_USER";
-        }
     }
 
     @PreUpdate
@@ -75,8 +68,6 @@ public class GoogleUser {
     public String getEmail() { return email; }
     public String getPicture() { return picture; }
     public void setPicture(String picture) { this.picture = picture; }
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
     public String getGender() { return gender; }
@@ -84,19 +75,29 @@ public class GoogleUser {
     public String getDob() { return dob; }
     public void setDob(String dob) { this.dob = dob; }
     public String getNationality() { return nationality; }
-    public void setNationality(String nationality) { this.nationality = nationality; }
+    public void setNationality(String nationality) {
+        this.nationality = nationality;
+    }
     public String getMaritalStatus() { return maritalStatus; }
-    public void setMaritalStatus(String maritalStatus) { this.maritalStatus = maritalStatus; }
+    public void setMaritalStatus(String maritalStatus) {
+        this.maritalStatus = maritalStatus;
+    }
     public String getCity() { return city; }
     public void setCity(String city) { this.city = city; }
     public String getState() { return state; }
     public void setState(String state) { this.state = state; }
     public String getIdentityType() { return identityType; }
-    public void setIdentityType(String identityType) { this.identityType = identityType; }
+    public void setIdentityType(String identityType) {
+        this.identityType = identityType;
+    }
     public String getIdentityNumber() { return identityNumber; }
-    public void setIdentityNumber(String identityNumber) { this.identityNumber = identityNumber; }
+    public void setIdentityNumber(String identityNumber) {
+        this.identityNumber = identityNumber;
+    }
     public LocalDateTime getNameUpdatedAt() { return nameUpdatedAt; }
-    public void setNameUpdatedAt(LocalDateTime nameUpdatedAt) { this.nameUpdatedAt = nameUpdatedAt; }
+    public void setNameUpdatedAt(LocalDateTime nameUpdatedAt) {
+        this.nameUpdatedAt = nameUpdatedAt;
+    }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public LocalDateTime getLastLogin() { return lastLogin; }

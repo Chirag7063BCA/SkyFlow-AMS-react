@@ -88,6 +88,28 @@ export default function Navbar() {
                 </NavLink>
               </li>
             ))}
+            <li className="mobile-only-auth">
+              {currentUser ? (
+                <button
+                  type="button"
+                  className="nav-link"
+                  onClick={() => handleNav('profile')}
+                >
+                  My Profile
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="nav-link"
+                  onClick={() => {
+                    setIsMobileOpen(false);
+                    openAuth('signin');
+                  }}
+                >
+                  Sign In
+                </button>
+              )}
+            </li>
           </ul>
         </div>
 

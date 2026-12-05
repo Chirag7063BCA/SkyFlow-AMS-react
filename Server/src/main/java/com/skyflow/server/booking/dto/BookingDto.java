@@ -24,6 +24,8 @@ public record BookingDto(
         String contactJson,
         Double totalAmount,
         String currency,
+        Boolean checkedIn,
+        LocalDateTime checkedInAt,
         LocalDateTime createdAt,
         LocalDateTime statusUpdatedAt,
         LocalDateTime completedAt,

@@ -2,6 +2,8 @@ package com.skyflow.server.flight;
 
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -66,7 +68,7 @@ public class FlightCatalogService {
         String qLower = q != null ? q.toLowerCase(Locale.ROOT) : null;
 
         return all.stream()
-                .filter(fl -> matchesBucket(fl.getStatus(), b))
+                .filter(fl -> matchesBucket(fl.getStatus(), fl.getDepartureDate(), b))
                 .filter(fl -> f == null || equalsIgnoreCase(fl.getFromAirportCode(), f))
                 .filter(fl -> t == null || equalsIgnoreCase(fl.getToAirportCode(), t))
                 .filter(fl -> aLower == null || containsIgnoreCase(fl.getAirline(), aLower))
@@ -83,13 +85,26 @@ public class FlightCatalogService {
                 .toList();
     }
 
-    private boolean matchesBucket(String flightStatus, String bucket) {
+    private boolean matchesBucket(String flightStatus, String departureDate, String bucket) {
         if (bucket == null) return true;
-        boolean isHistory = equalsIgnoreCase(flightStatus, "Completed")
-                || equalsIgnoreCase(flightStatus, "Cancelled");
-        if ("history".equalsIgnoreCase(bucket)) return isHistory;
-        if ("active".equalsIgnoreCase(bucket)) return !isHistory;
+        boolean ended = isFlightEnded(flightStatus, departureDate);
+        if ("history".equalsIgnoreCase(bucket)) return ended;
+        if ("active".equalsIgnoreCase(bucket)) return !ended;
         return true;
+    }
+
+    public boolean isFlightEnded(String flightStatus, String departureDate) {
+        if (equalsIgnoreCase(flightStatus, "Completed")
+                || equalsIgnoreCase(flightStatus, "Cancelled")) {
+            return true;
+        }
+        String dep = normalize(departureDate);
+        if (dep == null) return false;
+        try {
+            return LocalDate.parse(dep).isBefore(LocalDate.now());
+        } catch (DateTimeParseException ex) {
+            return false;
+        }
     }
 
     public Optional<Flight> findByFlightNumber(String flightNumber) {
@@ -100,6 +115,13 @@ public class FlightCatalogService {
         return getAllFlights().stream()
                 .filter(fl -> fl.getFlightNumber() != null
                         && fl.getFlightNumber().equalsIgnoreCase(target))
+                .findFirst();
+    }
+
+    public Optional<Flight> findById(Long id) {
+        if (id == null) return Optional.empty();
+        return getAllFlights().stream()
+                .filter(fl -> id.equals(fl.getId()))
                 .findFirst();
     }
 

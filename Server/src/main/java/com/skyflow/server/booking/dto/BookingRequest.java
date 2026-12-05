@@ -16,6 +16,7 @@ public record BookingRequest(
         String time,
         String travelClass,
         String seat,
+        Integer seatCount,
         String passenger,
         String documentType,
         String documentNumber,

@@ -1,5 +1,8 @@
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV
+    ? '/api'
+    : `http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8080/api`)
 
 export function readSessionCache(key) {
   try {

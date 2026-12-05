@@ -84,6 +84,33 @@ export const formatFlightPrice = (amount, targetCurrency, sourceCurrency = 'USD'
   return `${targetCurrency.symbol}${converted.toLocaleString(locale)}`;
 };
 
+export const toLocalIsoDate = (raw) => {
+  if (!raw) return '';
+  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+    return raw.trim();
+  }
+  const d = raw instanceof Date ? raw : new Date(raw);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+export const isFlightActiveForSearch = (flight, searchDate) => {
+  const status = String(flight?.status || '').trim().toLowerCase();
+  if (status === 'completed') return false;
+
+  const flightDate = toLocalIsoDate(flight?.departureDate);
+  if (!flightDate) return true;
+
+  const todayIso = toLocalIsoDate(new Date());
+  if (flightDate < todayIso) return false;
+
+  const targetIso = toLocalIsoDate(searchDate);
+  return !targetIso || flightDate === targetIso;
+};
+
 export const locationMatches = (city, code, input) => {
   const query = input.trim().toLowerCase();
   if (!query) return true;

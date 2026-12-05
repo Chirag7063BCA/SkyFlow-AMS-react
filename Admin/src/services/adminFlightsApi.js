@@ -1,23 +1,10 @@
-import {
-  readSessionCache,
-  requestJson,
-  writeSessionCache,
-} from './apiClient.js'
+import { requestJson } from './apiClient.js'
 
-const FLIGHTS_CACHE_KEY = 'skyflow_admin_flights_cache'
 const NETWORK_ERROR_MSG = 'Cannot connect to Spring Boot server on port 8080.'
 let flightsMemory = null
 
 export function getAdminFlightsSync() {
-  if (flightsMemory) return flightsMemory
-  const stored = readSessionCache(FLIGHTS_CACHE_KEY)
-  if (stored) flightsMemory = stored
-  return stored || []
-}
-
-function saveFlightsCache(list) {
-  flightsMemory = list
-  writeSessionCache(FLIGHTS_CACHE_KEY, list)
+  return flightsMemory || []
 }
 
 export async function fetchAdminFlights(filters = {}) {
@@ -32,21 +19,13 @@ export async function fetchAdminFlights(filters = {}) {
   )
 
   if (networkError) {
-    return {
-      success: false,
-      flights: getAdminFlightsSync(),
-      message: NETWORK_ERROR_MSG,
-    }
+    return { success: false, flights: getAdminFlightsSync(), message: NETWORK_ERROR_MSG }
   }
   if (!ok || !Array.isArray(data)) {
-    return {
-      success: false,
-      flights: getAdminFlightsSync(),
-      message: 'Failed to load flights from database.',
-    }
+    return { success: false, flights: getAdminFlightsSync(), message: 'Failed to load flights from database.' }
   }
 
-  if (!qs) saveFlightsCache(data)
+  if (!qs) flightsMemory = data
   return { success: true, flights: data }
 }
 
@@ -58,7 +37,7 @@ export async function releaseAdminFlight(payload) {
   if (networkError) return { success: false, message: NETWORK_ERROR_MSG }
 
   if (ok && data?.flight) {
-    saveFlightsCache([data.flight, ...getAdminFlightsSync()])
+    flightsMemory = [data.flight, ...getAdminFlightsSync()]
   }
   return {
     success: ok && Boolean(data?.success),
@@ -75,9 +54,7 @@ export async function updateAdminFlight(id, payload) {
   if (networkError) return { success: false, message: NETWORK_ERROR_MSG }
 
   if (ok && data?.flight) {
-    saveFlightsCache(
-      getAdminFlightsSync().map((f) => (f.id === id ? data.flight : f)),
-    )
+    flightsMemory = getAdminFlightsSync().map((f) => (f.id === id ? data.flight : f))
   }
   return {
     success: ok && Boolean(data?.success),
@@ -87,19 +64,14 @@ export async function updateAdminFlight(id, payload) {
 }
 
 export async function updateAdminFlightStatus(id, status) {
-  const { ok, data, networkError } = await requestJson(
-    `/admin/flights/${id}/status`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    },
-  )
+  const { ok, data, networkError } = await requestJson(`/admin/flights/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
   if (networkError) return { success: false, message: NETWORK_ERROR_MSG }
 
   if (ok) {
-    saveFlightsCache(
-      getAdminFlightsSync().map((f) => (f.id === id ? { ...f, status } : f)),
-    )
+    flightsMemory = getAdminFlightsSync().map((f) => (f.id === id ? { ...f, status } : f))
   }
   return {
     success: ok && Boolean(data?.success),
@@ -115,7 +87,7 @@ export async function deleteAdminFlight(id) {
   if (networkError) return { success: false, message: NETWORK_ERROR_MSG }
 
   if (ok) {
-    saveFlightsCache(getAdminFlightsSync().filter((f) => f.id !== id))
+    flightsMemory = getAdminFlightsSync().filter((f) => f.id !== id)
   }
   return {
     success: ok && Boolean(data?.success),

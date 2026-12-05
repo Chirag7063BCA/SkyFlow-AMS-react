@@ -8,6 +8,7 @@ import {
   getCabinInfo,
   getFlightSourceCurrency,
   getStopCount,
+  isFlightActiveForSearch,
   locationMatches,
   toUsdAmount,
 } from './FlightResultsParts/flightUtils';
@@ -18,7 +19,7 @@ export default function FlightResults({ flights = [], search, adContent = null }
   const [maxPrice, setMaxPrice] = useState(5000);
   const [selectedStops, setSelectedStops] = useState([]);
   const [selectedAirlines, setSelectedAirlines] = useState([]);
-  const [displayLimit, setDisplayLimit] = useState(60);
+  const [displayLimit, setDisplayLimit] = useState(20);
   const currency = currencies[currencyCode];
 
   const airlines = useMemo(
@@ -69,6 +70,7 @@ export default function FlightResults({ flights = [], search, adContent = null }
         cabinInfo.seats === null || cabinInfo.seats >= travellerCount;
 
       return (
+        isFlightActiveForSearch(flight, search?.departureDate) &&
         matchesFrom &&
         matchesTo &&
         matchesNonStop &&
@@ -94,7 +96,7 @@ export default function FlightResults({ flights = [], search, adContent = null }
         ? current.filter((item) => item !== value)
         : [...current, value],
     );
-    setDisplayLimit(60);
+    setDisplayLimit(20);
   };
 
   const title = !hasSearch
@@ -167,7 +169,7 @@ export default function FlightResults({ flights = [], search, adContent = null }
                   <button
                     className="load-more-flights"
                     type="button"
-                    onClick={() => setDisplayLimit((limit) => limit + 60)}
+                    onClick={() => setDisplayLimit((limit) => limit + 20)}
                   >
                     Load More Flights ({matchingFlights.length - displayLimit}{' '}
                     remaining)
@@ -196,7 +198,7 @@ export default function FlightResults({ flights = [], search, adContent = null }
             maxPrice={maxPrice}
             onMaxPriceChange={(price) => {
               setMaxPrice(price);
-              setDisplayLimit(60);
+              setDisplayLimit(20);
             }}
             selectedStops={selectedStops}
             onToggleStop={(value) => toggleOption(setSelectedStops, value)}

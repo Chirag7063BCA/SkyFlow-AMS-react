@@ -5,6 +5,7 @@ const STATUS_OPTIONS = [
   { id: 'all', label: 'All' },
   { id: 'upcoming', label: 'Upcoming' },
   { id: 'completed', label: 'Completed' },
+  { id: 'missed', label: 'Missed' },
   { id: 'cancelled', label: 'Cancelled' },
 ];
 

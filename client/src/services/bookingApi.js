@@ -1,5 +1,8 @@
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV
+    ? '/api'
+    : `http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8080/api`);
 const STORAGE_KEY = 'skyflow_bookings';
 
 function normalizeEmail(email) {
@@ -188,6 +191,7 @@ export async function saveBooking({ flight, departureDate, travellers, contact, 
         time: localBooking.time,
         travelClass: localBooking.travelClass,
         seat: localBooking.seat,
+        seatCount: Array.isArray(travellers) && travellers.length > 0 ? travellers.length : 1,
         passenger: localBooking.passenger,
         documentType: localBooking.travelDocument.type,
         documentNumber: localBooking.travelDocument.number,

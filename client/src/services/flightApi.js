@@ -1,21 +1,23 @@
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV
+    ? '/api'
+    : `http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8080/api`);
 
 const AIRPORTS_CACHE_KEY = 'skyflow_client_airports_cache';
-const FLIGHTS_CACHE_KEY = 'skyflow_client_flights_cache';
 
-function readCache(key) {
+function readAirportsCache() {
   try {
-    const parsed = JSON.parse(sessionStorage.getItem(key) || 'null');
+    const parsed = JSON.parse(sessionStorage.getItem(AIRPORTS_CACHE_KEY) || 'null');
     return Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
   }
 }
 
-function writeCache(key, value) {
+function writeAirportsCache(value) {
   try {
-    sessionStorage.setItem(key, JSON.stringify(value));
+    sessionStorage.setItem(AIRPORTS_CACHE_KEY, JSON.stringify(value));
   } catch {
     // ignore storage quota errors
   }
@@ -43,12 +45,11 @@ export function dedupeAirports(list) {
 }
 
 let cachedAirports = (() => {
-  const stored = readCache(AIRPORTS_CACHE_KEY);
+  const stored = readAirportsCache();
   return stored ? dedupeAirports(stored) : null;
 })();
-let cachedFlights = readCache(FLIGHTS_CACHE_KEY);
+let cachedFlights = null;
 
-// Reusable GET helper that returns parsed JSON or null on failure
 async function getJson(endpoint) {
   try {
     const res = await fetch(`${API_BASE_URL}${endpoint}`);
@@ -58,7 +59,6 @@ async function getJson(endpoint) {
   }
 }
 
-// Synchronous getters reading memory cache
 export function getAirportsSync() {
   return cachedAirports || [];
 }
@@ -67,42 +67,23 @@ export function getFlightsSync() {
   return cachedFlights || [];
 }
 
-// Find airport by IATA code synchronously from cache
-export function findAirportSync(iata) {
-  if (!iata) return null;
-  const code = iata.trim().toUpperCase();
-  return (
-    getAirportsSync().find((a) => a.iata?.toUpperCase() === code) || null
-  );
-}
-
-// Fetch all airports from MySQL or search by query (?query=del)
 export async function getAirports(query = '') {
   const q = query.trim();
-  const endpoint = q
-    ? `/airports?query=${encodeURIComponent(q)}`
-    : '/airports';
+  if (!q && cachedAirports?.length > 0) return cachedAirports;
 
+  const endpoint = q ? `/airports?query=${encodeURIComponent(q)}` : '/airports';
   const data = await getJson(endpoint);
   if (Array.isArray(data)) {
     const clean = dedupeAirports(data);
     if (!q) {
       cachedAirports = clean;
-      writeCache(AIRPORTS_CACHE_KEY, clean);
+      writeAirportsCache(clean);
     }
     return clean;
   }
   return cachedAirports || [];
 }
 
-// Fetch a single airport by its IATA code
-export async function getAirportByIata(iata) {
-  if (!iata) return null;
-  const data = await getJson(`/airports/${encodeURIComponent(iata.trim())}`);
-  return data || findAirportSync(iata);
-}
-
-// Fetch flights from MySQL with optional filters (?from=DEL&to=BOM)
 export async function getFlights(filters = {}) {
   const params = new URLSearchParams();
   if (filters.from) params.set('from', filters.from.trim());
@@ -111,20 +92,14 @@ export async function getFlights(filters = {}) {
   if (filters.status) params.set('status', filters.status.trim());
 
   const qs = params.toString();
-  const endpoint = qs ? `/flights?${qs}` : '/flights';
-
-  const data = await getJson(endpoint);
+  const data = await getJson(qs ? `/flights?${qs}` : '/flights');
   if (Array.isArray(data)) {
-    if (!qs) {
-      cachedFlights = data;
-      writeCache(FLIGHTS_CACHE_KEY, data);
-    }
+    if (!qs) cachedFlights = data;
     return data;
   }
   return cachedFlights || [];
 }
 
-// Fetch a single flight by flight number
 export async function getFlightByNumber(flightNumber) {
   if (!flightNumber) return null;
   const num = flightNumber.trim();
@@ -132,8 +107,5 @@ export async function getFlightByNumber(flightNumber) {
   if (data) return data;
 
   const target = num.toUpperCase();
-  return (
-    getFlightsSync().find((f) => f.flightNumber?.toUpperCase() === target) ||
-    null
-  );
+  return getFlightsSync().find((f) => f.flightNumber?.toUpperCase() === target) || null;
 }

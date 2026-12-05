@@ -71,6 +71,16 @@ export function triggerGoogleSignIn({ clientId, onLoading, onError, onSuccess })
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: 'email profile openid',
+      error_callback: (err) => {
+        onLoading?.(false);
+        if (err?.type === 'popup_failed_to_open') {
+          onError('Google sign-in pop-up was blocked. Please allow pop-ups for this site and try again.');
+        } else if (err?.type === 'popup_closed') {
+          onError('Google sign-in window was closed before completing.');
+        } else {
+          onError('Google sign-in could not be completed. Please try again.');
+        }
+      },
       callback: async (tokenResponse) => {
         onLoading?.(false);
         if (tokenResponse.error) {

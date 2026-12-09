@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 245" width="100%" role="img" aria-label="SkyFlow Core Modules Animated Showcase">
+  <defs>
+    <linearGradient id="bgDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071B34"/>
+      <stop offset="100%" stop-color="#0D2B52"/>
+    </linearGradient>
+    <linearGradient id="scanLaser" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#34D399" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Card 1: Smart Flight Booking -->
+  <g transform="translate(10, 12)">
+    <rect width="280" height="220" rx="16" fill="url(#bgDark)" stroke="#1E4E8C" stroke-width="1.5"/>
+    <rect x="18" y="18" width="54" height="54" rx="14" fill="#0EA5E9" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.5"/>
+    <!-- Animated airplane takeoff -->
+    <g transform="translate(45, 45)">
+      <path d="M -12 4 L 12 -4 L 4 8 L 0 2 Z" fill="#38BDF8">
+        <animateTransform attributeName="transform" type="translate" values="0,2; 3,-3; 0,2" dur="2.4s" repeatCount="indefinite"/>
+      </path>
+    </g>
+    <text x="86" y="42" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Flight Booking</text>
+    <text x="86" y="62" fill="#7DD3FC" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Search • Filter • Stripe Pay</text>
+    <line x1="18" y1="88" x2="262" y2="88" stroke="#1E3A5F" stroke-width="1"/>
+    <text x="18" y="114" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Multi-filter route &amp; fare search</text>
+    <text x="18" y="138" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• 4-step guided booking wizard</text>
+    <text x="18" y="162" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Server-validated Stripe Checkout</text>
+    <rect x="18" y="180" width="244" height="24" rx="8" fill="#0EA5E9" fill-opacity="0.15"/>
+    <text x="140" y="196" text-anchor="middle" fill="#BAE6FD" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Instant PNR Confirmation</text>
+  </g>
+
+  <!-- Card 2: QR Boarding & Gate Scanner -->
+  <g transform="translate(310, 12)">
+    <rect width="280" height="220" rx="16" fill="url(#bgDark)" stroke="#147D64" stroke-width="1.5"/>
+    <rect x="18" y="18" width="54" height="54" rx="14" fill="#10B981" fill-opacity="0.15" stroke="#34D399" stroke-opacity="0.5"/>
+    <!-- QR Grid + Animated Scan Laser -->
+    <g transform="translate(29, 29)" fill="#A7F3D0">
+      <rect x="0" y="0" width="10" height="10" rx="1.5"/>
+      <rect x="22" y="0" width="10" height="10" rx="1.5"/>
+      <rect x="0" y="22" width="10" height="10" rx="1.5"/>
+      <rect x="14" y="13" width="6" height="6" rx="1"/>
+      <rect x="23" y="20" width="9" height="4" rx="1"/>
+      <rect x="14" y="26" width="10" height="5" rx="1"/>
+      <rect x="-2" y="4" width="36" height="3" rx="1.5" fill="url(#scanLaser)">
+        <animate attributeName="y" values="0;28;0" dur="2.1s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+    <text x="86" y="42" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">QR Ticket &amp; Scan</text>
+    <text x="86" y="62" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">QRCode • jsQR Gate Cam</text>
+    <line x1="18" y1="88" x2="262" y2="88" stroke="#1E3A5F" stroke-width="1"/>
+    <text x="18" y="114" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Digital Boarding Pass with QR</text>
+    <text x="18" y="138" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Live webcam QR gate check-in</text>
+    <text x="18" y="162" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Real-time passenger check-in logs</text>
+    <rect x="18" y="180" width="244" height="24" rx="8" fill="#10B981" fill-opacity="0.16"/>
+    <text x="140" y="196" text-anchor="middle" fill="#A7F3D0" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Paperless Airport Boarding</text>
+  </g>
+
+  <!-- Card 3: Live Airborne Tracker -->
+  <g transform="translate(610, 12)">
+    <rect width="280" height="220" rx="16" fill="url(#bgDark)" stroke="#B45309" stroke-width="1.5"/>
+    <rect x="18" y="18" width="54" height="54" rx="14" fill="#F59E0B" fill-opacity="0.15" stroke="#FBBF24" stroke-opacity="0.5"/>
+    <!-- Animated Radar Pulse -->
+    <g transform="translate(45, 45)">
+      <circle r="6" fill="none" stroke="#FBBF24" stroke-width="1.5">
+        <animate attributeName="r" values="4;20;4" dur="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.9;0.1;0.9" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="4" fill="#FBBF24"/>
+    </g>
+    <text x="86" y="42" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Live Flight Radar</text>
+    <text x="86" y="62" fill="#FDE68A" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Leaflet Map • 30s Sync</text>
+    <line x1="18" y1="88" x2="262" y2="88" stroke="#1E3A5F" stroke-width="1"/>
+    <text x="18" y="114" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Scans airborne flights in real time</text>
+    <text x="18" y="138" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Interactive Leaflet route map</text>
+    <text x="18" y="162" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Live flight progress % &amp; ETA</text>
+    <rect x="18" y="180" width="244" height="24" rx="8" fill="#F59E0B" fill-opacity="0.16"/>
+    <text x="140" y="196" text-anchor="middle" fill="#FDE68A" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">10 Live Routes at a Glance</text>
+  </g>
+
+  <!-- Card 4: Admin & Cloud Sync -->
+  <g transform="translate(910, 12)">
+    <rect width="280" height="220" rx="16" fill="url(#bgDark)" stroke="#6D28D9" stroke-width="1.5"/>
+    <rect x="18" y="18" width="54" height="54" rx="14" fill="#8B5CF6" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.5"/>
+    <!-- Animated Dashboard Bars -->
+    <g transform="translate(30, 31)" fill="#C4B5FD">
+      <rect x="0" y="16" width="6" height="14" rx="2">
+        <animate attributeName="height" values="10;22;10" dur="1.8s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="20;8;20" dur="1.8s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="10" y="8" width="6" height="22" rx="2">
+        <animate attributeName="height" values="22;12;22" dur="2.1s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="8;18;8" dur="2.1s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="20" y="4" width="6" height="26" rx="2">
+        <animate attributeName="height" values="14;26;14" dur="1.6s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="16;4;16" dur="1.6s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+    <text x="86" y="42" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Admin &amp; Auth</text>
+    <text x="86" y="62" fill="#DDD6FE" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Google OAuth • Control</text>
+    <line x1="18" y1="88" x2="262" y2="88" stroke="#1E3A5F" stroke-width="1"/>
+    <text x="18" y="114" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Flight CRUD &amp; status updates</text>
+    <text x="18" y="138" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• User, booking &amp; support console</text>
+    <text x="18" y="162" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Google Sign-In &amp; BCrypt security</text>
+    <rect x="18" y="180" width="244" height="24" rx="8" fill="#8B5CF6" fill-opacity="0.16"/>
+    <text x="140" y="196" text-anchor="middle" fill="#DDD6FE" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Synced Clever Cloud MySQL</text>
+  </g>
+</svg>

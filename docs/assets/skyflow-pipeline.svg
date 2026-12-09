@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 185" width="100%" role="img" aria-label="SkyFlow End-to-End Flow Pipeline">
+  <defs>
+    <linearGradient id="pipeBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06172E"/>
+      <stop offset="50%" stop-color="#0A2547"/>
+      <stop offset="100%" stop-color="#06172E"/>
+    </linearGradient>
+    <path id="pipeTrack" d="M 120 92 L 1080 92"/>
+    <filter id="orbGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="185" rx="16" fill="url(#pipeBg)" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="600" y="34" text-anchor="middle" fill="#93C5FD" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">
+    END-TO-END PASSENGER &amp; GATE WORKFLOW
+  </text>
+
+  <!-- Animated dashed rail -->
+  <line x1="120" y1="92" x2="1080" y2="92" stroke="#1D4ED8" stroke-width="3" stroke-dasharray="10 8">
+    <animate attributeName="stroke-dashoffset" from="36" to="0" dur="1.4s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Traveling glowing data orb -->
+  <circle r="7" fill="#38BDF8" filter="url(#orbGlow)">
+    <animateMotion dur="4.5s" repeatCount="indefinite">
+      <mpath href="#pipeTrack"/>
+    </animateMotion>
+  </circle>
+
+  <!-- 5 Nodes -->
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <!-- Step 1 -->
+    <g transform="translate(120, 92)">
+      <rect x="-82" y="-32" width="164" height="64" rx="12" fill="#0F294A" stroke="#38BDF8" stroke-width="1.5"/>
+      <text x="0" y="-5" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">1. Search Flight</text>
+      <text x="0" y="15" text-anchor="middle" fill="#93C5FD" font-size="11">Filters &amp; Fares</text>
+    </g>
+    <!-- Step 2 -->
+    <g transform="translate(360, 92)">
+      <rect x="-82" y="-32" width="164" height="64" rx="12" fill="#0F294A" stroke="#60A5FA" stroke-width="1.5"/>
+      <text x="0" y="-5" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">2. Stripe Pay</text>
+      <text x="0" y="15" text-anchor="middle" fill="#93C5FD" font-size="11">Secure Checkout</text>
+    </g>
+    <!-- Step 3 -->
+    <g transform="translate(600, 92)">
+      <rect x="-82" y="-32" width="164" height="64" rx="12" fill="#0F294A" stroke="#34D399" stroke-width="1.5"/>
+      <text x="0" y="-5" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">3. QR Ticket</text>
+      <text x="0" y="15" text-anchor="middle" fill="#A7F3D0" font-size="11">My Bookings Pass</text>
+    </g>
+    <!-- Step 4 -->
+    <g transform="translate(840, 92)">
+      <rect x="-82" y="-32" width="164" height="64" rx="12" fill="#0F294A" stroke="#FBBF24" stroke-width="1.5"/>
+      <text x="0" y="-5" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">4. Live Radar</text>
+      <text x="0" y="15" text-anchor="middle" fill="#FDE68A" font-size="11">Leaflet Sky Map</text>
+    </g>
+    <!-- Step 5 -->
+    <g transform="translate(1080, 92)">
+      <rect x="-82" y="-32" width="164" height="64" rx="12" fill="#0F294A" stroke="#F97316" stroke-width="1.5"/>
+      <text x="0" y="-5" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">5. Gate Scan</text>
+      <text x="0" y="15" text-anchor="middle" fill="#FED7AA" font-size="11">Admin Check-In</text>
+    </g>
+  </g>
+
+  <text x="600" y="162" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">
+    Every action syncs seamlessly between Client Portal, Admin Console &amp; Clever Cloud MySQL
+  </text>
+</svg>

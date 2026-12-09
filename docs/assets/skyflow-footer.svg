@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 135" width="100%" role="img" aria-label="SkyFlow Footer Banner">
+  <defs>
+    <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#001D39"/>
+      <stop offset="50%" stop-color="#0B4F8A"/>
+      <stop offset="100%" stop-color="#001D39"/>
+    </linearGradient>
+    <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <g>
+    <path d="M0,45 Q300,5 600,45 T1200,45 T1800,45 T2400,45 L2400,135 L0,135 Z" fill="url(#waveGrad2)">
+      <animateTransform attributeName="transform" type="translate" from="0,0" to="-1200,0" dur="9s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <g>
+    <path d="M0,58 Q300,98 600,58 T1200,58 T1800,58 T2400,58 L2400,135 L0,135 Z" fill="url(#waveGrad1)">
+      <animateTransform attributeName="transform" type="translate" from="0,0" to="-1200,0" dur="6.5s" repeatCount="indefinite"/>
+    </path>
+  </g>
+
+  <text x="600" y="96" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="0.8">
+    SkyFlow — Built for Modern Aviation Operations
+  </text>
+  <text x="600" y="118" text-anchor="middle" fill="#BAE6FD" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+    MCA Major Project • Chitkara University • Team: Chirag, Raghav, Aman &amp; Nitish
+  </text>
+</svg>
